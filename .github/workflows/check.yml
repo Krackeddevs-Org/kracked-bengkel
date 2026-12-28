@@ -1,0 +1,57 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    name: Build and quick tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: classic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run build:workshop
+      - name: Bengkel.html matches its source files
+        run: git diff --exit-code --stat -- Bengkel.html || { echo "Run npm run build:workshop and commit Bengkel.html."; exit 1; }
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: classic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.65.2
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build:workshop
+      - run: npm run test:browser
+      - if: always()
+        run: npm run test:landing
+      - if: always()
+        run: npm run test:gallery
+  engine:
+    name: Database engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: crates/records
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked

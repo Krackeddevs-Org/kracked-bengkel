@@ -20,7 +20,7 @@ function readJSON(file) {
 
 function catalogueFor(data) {
   const validID = id => typeof id === 'string' && /^[a-z0-9-]+$/.test(id);
-  const invalid = () => { throw new Error('Expected a Bengkel kit catalogue'); };
+  const invalid = () => { throw new Error('Expected a Kracked Bengkel kit catalogue'); };
   if (!Array.isArray(data?.modules) || !data.modules.every(validID) || !Array.isArray(data.widgets)) invalid();
   const modules = new Set(data.modules);
   const cards = new Map();

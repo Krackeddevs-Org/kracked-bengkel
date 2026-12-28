@@ -1,0 +1,45 @@
+name: Something is broken
+description: Tell us what went wrong and how to see it.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please use made-up data and leave out real backups, passwords and keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open a new page
+        2. Add a widget
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it?
+      options:
+        - The downloaded HTML file
+        - npm start on my computer
+        - A hosted copy
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A screenshot or a message from the browser console helps.
