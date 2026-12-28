@@ -95,6 +95,7 @@ const url=pathToFileURL(resolve(process.argv[2]||'docs','template-packs.html')).
     await q('[data-turn-line]').selectOption({index:2});
     assert.equal(await q('[data-turn-title]').inputValue(),'Review the print budget');
     await fill('[data-turn-title]','Discard this action');
+    page.once('dialog',d=>d.accept());
     await page.keyboard.press('Escape');await q('[data-turn-title]').waitFor({state:'hidden'});
     assert.deepEqual((await saved()).tasks,before.tasks,'Cancelling the dialog leaves All work unchanged');
     await hit('.nb-actions [data-page-open="'+source.id+'"]');

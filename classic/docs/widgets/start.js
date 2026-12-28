@@ -18,7 +18,7 @@
     welcome.classList.add('start-picker');
     welcome.innerHTML='<div class="brand">'+root.querySelector('#rail .brand').innerHTML+'</div>'+
       '<h1 id="ob-title">Choose a theme</h1><p>Pick one to start. You can change it in Settings.</p>'+
-      themeGrid()+workspaceCreator.trigger('cc-outline wc-start')+
+      themeGrid()+
       button('start-widgets','',icon('home')+'Widget library','plain');
     welcome.querySelector('[data-start-widgets]').addEventListener('click',e=>{
       e.stopPropagation();
@@ -117,10 +117,10 @@
         item('newdesk','addDesk','New workspace')+item('import-pages','importPages','Import pages')+
         item('life-data','box','Data & kits')+item('daily-backups','clock','Daily backups')+
         item('backup-guide','drawer','Backup guide'))+
-      group('Tools',item('brain-connections','nodes','API connections')+item('life-studio','board','Project studio')+
+      group('Tools',item('life-studio','board','Project studio')+
         item('modules','plus','Add module')+item('pk-widgets','home','Widget library')+item('pk-browse','templates','Template packs')+
         (marketHosted?item('market','shop','Kit marketplace','browse')+item('market','plus','Create kit','create'):'')+
-        item('run','runFlow','Agent runs')+(!['map','layers'].includes(screen)?item('map','nodes','Architecture map'):''))+
+        (!['map','layers'].includes(screen)?item('map','nodes','Architecture map'):''))+
       (samples.length?group('Saved examples',samples.map(k=>item('example-desk','layers',plans[k].title,k)).join('')):'')+
       '</div>');
   }

@@ -3,7 +3,7 @@
 const infinityBoard=(()=>{
   const max=160, limit=1000000;
   const current=()=>p?.boards?.[pageKey()];
-  const active=()=>['dashboard','records','page'].includes(screen)&&!draft&&workshopEngine.available&&!!current()?.active;
+  const active=()=>['dashboard','records','page'].includes(screen)&&!draft&&!!current()?.active;
   const values=({id,x,y,w,h})=>({id,x,y,w,h});
   const same=(a,b)=>a&&b&&a.id===b.id&&a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h;
   const findItem=(board,id)=>board.items.find(i=>i.id===id);
@@ -36,8 +36,7 @@ const infinityBoard=(()=>{
         else if(i.kind==='page'){if(!isChild(i.key)||i.key===page)fail()}
         else if(i.kind!=='record'||!/^[a-zA-Z0-9_-]{1,100}$/.test(i.key))fail();
       }
-      if(workshopEngine.available)workshopEngine.board(b.items,b.items);
-      else if(b.items.some((a,j)=>b.items.slice(j+1).some(z=>overlap(a,z))))fail();
+      boardCheck.arrange(b.items,b.items);
       for(const r of b.history){
         if(!sourceOK(r?.source)||typeof r.request!=='string'||!/^[0-9a-f]{32}$/.test(r.request)||
           !Array.isArray(r.changes)||!r.changes.length||r.changes.length>(r.source==='manual'?max:24))fail();
@@ -51,7 +50,7 @@ const infinityBoard=(()=>{
   }
   function seed(desk,page,meta){
     const b={active:true,next:1,items:[],history:[]};
-    const placements=workspaceDesign.seed(desk,meta);
+    const placements=pageLayout.seed(desk,meta);
     if(placements.length+Number(isChild(page))>max)fail('Use a page with at most 159 widgets.');
     const offset=isChild(page)?432:0;
     if(offset)b.items.push(entry(page,'note',b.next++,0,0,408,464));
@@ -60,14 +59,8 @@ const infinityBoard=(()=>{
       i.locked=t.locked;
       b.items.push(i);
     }
-    workshopEngine.board(b.items,b.items);
+    boardCheck.arrange(b.items,b.items);
     return b;
-  }
-  function provision(config){
-    config.boards={};
-    for(const [id,d] of [['',config],...Object.entries(config.pages)]){
-      config.boards[id]=seed(d,id,config.design[id]);
-    }
   }
   function spaceFor(items,x,y,w,h){
     x=at(snap(x),-limit,limit);y=at(snap(y),-limit,limit);
@@ -122,8 +115,8 @@ const infinityBoard=(()=>{
     p.boards={...old,[pageKey()]:next};
     if(!save()){p.boards=old;fail(lifeProblem||'Could not save this board. Back up this workspace and retry.')}
   }
-  let viewport,gesture,review,applying=false;
-  const locked=t=>t.locked||t.kind==='widget'&&!!p.design?.[pageKey()]?.locks?.includes(t.key);
+  let viewport,gesture;
+  const locked=t=>t.locked;
   function rowFor(i){
     const r=find(i.key);
     return r&&!p.paused.includes(p.sources[r.mod])?r:null;
@@ -137,86 +130,6 @@ const infinityBoard=(()=>{
     if(i.kind==='note')return 'Page note';
     return i.kind==='page'?pageTitle(i.key):rowFor(i).title;
   }
-  function snapshot(){
-    if(!active()||!viewport?.stage?.isConnected)return null;
-    const b=current(),page=pageKey();
-    const items=b.items.map(i=>({...values(i),kind:i.kind==='widget'?cardFor(i.key).key:i.kind,
-      label:label(i),selected:viewport.selected.has(i.id),locked:locked(i)||unavailable(i),manual:i.manual}));
-    const stamp=JSON.stringify([lifeRevision,items]);
-    if(!review||review.b!==b||review.page!==page||review.owner!==p||review.stamp!==stamp)
-      review={owner:p,page,b,stamp,token:lifeId(),since:Date.now()};
-    const catalogue=p.live&&!widgetKeys(pageDesk()).length&&items.length<max?
-      [...cards.values()].filter(c=>c.sources.every(k=>modules.has(k)&&!p.paused.includes(k))).map(({key,title})=>({key,title})):undefined;
-    return {token:review.token,items,catalogue};
-  }
-  function checkedSnapshot(token){
-    const s=snapshot();
-    if(!s||s.token!==token||lifeWriting||lifeNext||lifeProblem||pageSaveTimer)fail('The board changed. Start a fresh design.');
-    if(Date.now()-review.since>600000)fail('This design expired. Start a new request.');
-    return s;
-  }
-  function preview(token,changes){
-    const s=checkedSnapshot(token);
-    if(!Array.isArray(changes)||!changes.length||changes.length>24)fail('Choose 1 to 24 items.');
-    const edits=new Map();
-    for(const c of changes){
-      if(!rect(c)||Object.keys(c).length!==5||edits.has(c.id)||!s.items.some(t=>t.id===c.id))fail('Check the proposed item IDs, sizes and positions.');
-      edits.set(c.id,c);
-    }
-    const after=s.items.map(t=>({...t,...edits.get(t.id)}));
-    workshopEngine.board(s.items,after);
-    if(after.every((t,j)=>same(t,s.items[j])))fail('These items are already in those positions. Try a different arrangement.');
-    return after;
-  }
-  // An empty widget collection can get a first set from the public catalogue.
-  // Existing notes and pins are obstacles only. Their contents never leave here.
-  function previewNew(token,tiles){
-    const s=checkedSnapshot(token),b=current(),seen=new Set();
-    if(!s.catalogue||!Array.isArray(tiles)||!tiles.length||tiles.length>6||tiles.length+b.items.length>max)
-      fail('Choose up to six widgets for an empty page with room for them.');
-    const added=tiles.map((t,j)=>{
-      const id=b.next+j,card=s.catalogue.find(c=>c.key===t?.key);
-      if(!card||seen.has(t.key)||Object.keys(t).length!==5||!rect({...t,id}))fail('Choose distinct available widgets with valid sizes.');
-      seen.add(t.key);
-      const names=cards.get(t.key).sources.filter(k=>!p.sources.includes(k)).map(k=>modules.get(k).def[0]);
-      return {...values({...t,id}),kind:t.key,label:card.title,manual:false,locked:false,selected:false,modules:names};
-    });
-    workshopEngine.board(added,added);
-    if(added.some(t=>s.items.some(i=>overlap(i,t)))){
-      const left=Math.min(...added.map(t=>t.x)),top=Math.min(...added.map(t=>t.y));
-      const w=Math.max(...added.map(t=>t.x+t.w))-left,h=Math.max(...added.map(t=>t.y+t.h))-top;
-      const spot=spaceFor(s.items,left,top,w,h);
-      for(const t of added){t.x+=spot.x-left;t.y+=spot.y-top}
-    }
-    const after=s.items.concat(added);
-    workshopEngine.board(after,after);
-    return {after,added};
-  }
-  async function applyNew(token,tiles,{source,request}){
-    if(applying||!sourceOK(source)||source==='manual'||!/^[0-9a-f]{32}$/.test(request))fail('Invalid board request.');
-    const {added}=previewNew(token,tiles),b=current(),owner=p,page=pageKey(),desk=pageDesk();
-    const sources=new Set(p.sources),panels=[[],[],[]];
-    for(const t of added){
-      for(const k of cards.get(t.kind).sources)sources.add(k);
-      panels[newWidgetColumn(panels)].push(t.kind);
-    }
-    const items=b.items.concat(added.map(t=>entry(t.kind,'widget',t.id,t.x,t.y,t.w,t.h)));
-    const boards={...saved(),[page]:{...b,next:b.next+added.length,items}};
-    const fields={boards,sources:[...sources]};
-    if(page)fields.pages={...p.pages,[page]:{...desk,panels}};
-    else fields.panels=panels;
-    applying=true;
-    try{
-      await workspaceDesign.persist(fields,lifeRevision);
-      for(const k of sources)attach(k,owner);
-      desk.panels=panels;
-      owner.boards=boards;
-      if(p===owner&&pageKey()===page&&active()){
-        render();fit();
-        announce('Added '+added.length+(added.length===1?' widget':' widgets')+' to this page');
-      }
-    }finally{applying=false}
-  }
   function recorded(board,after,source,request){
     const changes=[],items=board.items.map((t,j)=>{
       const dest=after[j];
@@ -226,28 +139,9 @@ const infinityBoard=(()=>{
     });
     return {...board,items,history:[...board.history,{source,request,changes}].slice(-8)};
   }
-  async function apply(token,changes,{source,request,allowed=[]}){
-    if(applying)fail('An arrangement is already saving.');
-    if(!sourceOK(source)||source==='manual'||!/^[0-9a-f]{32}$/.test(request))fail('Invalid board request.');
-    const after=preview(token,changes),board=current();
-    if(board.history.some(r=>r.request===request))fail('This arrangement has already been applied.');
-    for(const t of board.items){
-      if(t.manual&&!allowed.includes(t.id)&&changes.some(c=>c.id===t.id&&!same(t,c)))fail('Allow this manual position once to continue.');
-    }
-    const owner=p,page=pageKey(),boards={...saved(),[page]:recorded(board,after,source,request)};
-    applying=true;
-    try{
-      await workspaceDesign.persist({boards},lifeRevision);
-      owner.boards=boards;
-      if(p===owner&&pageKey()===page&&active()){
-        viewport.selected.clear();render();fit();
-        announce('Board arranged. Undo restores the previous positions.');
-      }
-    }finally{applying=false}
-  }
   function move(moves){
     const b=current(),before=b.items.map(t=>({...t,locked:locked(t)}));
-    const after=workshopEngine.board(before,before.map(t=>moves.get(t.id)||t));
+    const after=boardCheck.arrange(before,before.map(t=>moves.get(t.id)||t));
     if(after.every((t,j)=>same(t,b.items[j])))return;
     write(recorded(b,after,'manual',lifeId()));
     repaint();
@@ -261,7 +155,7 @@ const infinityBoard=(()=>{
       if(j<0||!same(items[j],c.after)||locked(items[j]))fail('A moved item changed or is locked. Nothing was undone.');
       items[j]={...items[j],...values(c.before),manual:c.manual};
     }
-    workshopEngine.board(items,items);
+    boardCheck.arrange(items,items);
     write({...b,items,history:b.history.filter((_,j)=>j!==index)});
     repaint();fit();announce('Previous positions restored');
   }
@@ -272,11 +166,11 @@ const infinityBoard=(()=>{
   const cmd=(k,text,g,cls='plain')=>'<button type="button" data-ib="'+k+'" class="'+cls+'"'+
     (g?' aria-label="'+esc(text)+'" title="'+esc(text)+'"':'')+'>'+(g?glyph(g):'')+'<span>'+text+'</span></button>';
   const small=(k,text,g)=>'<button type="button" data-ib="'+k+'" class="plain" aria-label="'+text+'" title="'+text+'">'+glyph(g)+'</button>';
-  const trigger=()=>workshopEngine.available?'<button type="button" class="plain ib-switch" data-ib="board" title="Infinity Board" aria-label="Infinity Board">'+glyph('infinity')+'<span>Infinity Board</span></button>':'';
+  const trigger=()=>'<button type="button" class="plain ib-switch" data-ib="board" title="Infinity Board" aria-label="Infinity Board">'+glyph('infinity')+'<span>Infinity Board</span></button>';
   function actions(here){
     return cmd('grid','Grid','home','cc-outline')+
       '<button type="button" data-library="" class="cc-outline" aria-label="Add widget" title="Add widget">'+icon('plus')+'<span>Add widget</span></button>'+
-      newPageButton(here)+cmd('design','Design with AI','templates','cc-primary');
+      newPageButton(here);
   }
   const ibq=sel=>work.querySelector(sel);
   const dlg=sel=>dialog.querySelector(sel);
@@ -339,7 +233,7 @@ const infinityBoard=(()=>{
   }
   function detach(){
     if(!viewport)return;
-    viewport.observer?.disconnect();remember();gesture=null;review=null;viewport=null;
+    viewport.observer?.disconnect();remember();gesture=null;viewport=null;
   }
   function mount(){
     const stage=ibq('.ib-stage');
@@ -588,10 +482,6 @@ const infinityBoard=(()=>{
       }catch(error){warn(error)}
     };
   }
-  function design(){
-    flushPageSave();review=null;
-    return boardDesigner.open();
-  }
   function history(){
     const list=current().history;
     modal('Recent arrangements','<p>Undo changes only the positions and sizes in that arrangement. Other edits stay in place.</p>'+
@@ -615,13 +505,12 @@ const infinityBoard=(()=>{
   }
   work.addEventListener('click',e=>{
     const el=e.target.closest('button');
-    if(!el||draft||applying)return;
+    if(!el||draft)return;
     const v=viewport,d=el.dataset,k=d.ib;
     try{
       if(k==='board'||k==='grid')return toggle(k==='board');
       if(!v||!active())return;
       const b=current(),t=findItem(b,itemId(el));
-      if(k==='design')return design();
       if(k==='undo')return undo(b.history.length-1);
       if(k==='history')return history();
       if(k==='pin')return pin();
@@ -644,7 +533,6 @@ const infinityBoard=(()=>{
         return repaint();
       }
       if('ibLock' in d){
-        if(t.kind==='widget'&&p.design?.[pageKey()]?.locks?.includes(t.key))fail('This widget is locked in Grid. Unlock it there first.');
         write({...b,items:b.items.map(i=>i===t?{...i,locked:!i.locked}:i)});
         return repaint();
       }
@@ -659,5 +547,5 @@ const infinityBoard=(()=>{
     }catch(error){warn(error)}
   },true);
   const hasRoom=(n,id=pageKey())=>(p?.boards?.[id]?.items.length||0)+n<=max;
-  return {actions,trigger,active,verify,restore,saved,provision,duplicate,deck,mount,detach,design,snapshot,preview,apply,previewNew,applyNew,reveal,hasRoom,reconcile};
+  return {actions,trigger,active,verify,restore,saved,duplicate,deck,mount,detach,reveal,hasRoom};
 })();

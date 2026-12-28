@@ -15,12 +15,8 @@ const dbDisk=(()=>{
     return {...dbModel.validate(model),storage:{...storage}};
   }
   async function request(large){
-    if(!pagedTables)invalid('Large databases need IndexedDB and WebAssembly or the desktop app.');
-    if(!lifeHost)return dbBrowser.request(large);
-    const reply=await hostRequest('workshop/store',{owner:lifeClient,large});
-    if(!reply||reply.error)throw Object.assign(Error(reply?.error==='conflict'?stale:
-      reply?.message||'Could not complete this database operation. Check storage and try again.'),{code:reply?.error});
-    return reply;
+    if(!pagedTables)invalid('Large databases need IndexedDB and WebAssembly.');
+    return dbBrowser.request(large);
   }
   function loaded(s,id){
     const item=s.records?.get(id);

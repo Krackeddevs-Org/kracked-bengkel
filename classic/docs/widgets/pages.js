@@ -14,7 +14,7 @@
   function pageTitle(id){
     return !id?p.title:id==='all'?'All work':p.pages[id]?.title||modules.get(id)?.def[0]||'Page';
   }
-  const pageTools={'@notes':'All notes','@browse':'Kit marketplace','@create':'Create kit','@packs':'Template packs','@studio':'Project studio','@runs':'Agent runs','@data':'Data & kits'};
+  const pageTools={'@notes':'All notes','@browse':'Kit marketplace','@create':'Create kit','@packs':'Template packs','@studio':'Project studio','@data':'Data & kits'};
   function checkPages(cfg){
     if(cfg.pages===undefined)return;
     const pages=cfg.pages,roots=new Set(['','all',...cfg.sources]);
@@ -103,7 +103,7 @@
     const glyph=p.pageIcons[id],m=modules.get(id);
     if(glyph)return badgePicker.image(glyph);
     if(isFolder(id))return icon('folder');
-    return icon(m?moduleIcons[m.role][m.index]:({'@notes':'book','@browse':'shop','@create':'plus','@packs':'templates','@studio':'board','@runs':'runFlow','@data':'box',all:'layers'})[id]||'file');
+    return icon(m?moduleIcons[m.role][m.index]:({'@notes':'book','@browse':'shop','@create':'plus','@packs':'templates','@studio':'board','@data':'box',all:'layers'})[id]||'file');
   }
   function pageIconButton(id){
     const name=id?pageTools[id]||pageTitle(id):'Command centre';

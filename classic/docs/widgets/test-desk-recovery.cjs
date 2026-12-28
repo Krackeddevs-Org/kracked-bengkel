@@ -68,28 +68,18 @@ const url=pathToFileURL(resolve(process.argv[2]||'.','Bengkel.html')).href;
     assert.ok(linked);assert.equal(rows.length,2);
     assert.equal(linked.date,later);
     // Model a workspace persisted by the previous release, in this disposable context only.
-    if(process.env.TEST_NATIVE){
-      // The offline harness seeds a malformed record only in its own temporary library.
-      await page.route('**/_bengkel/workshop/store',async route=>{
-        const res=await route.fetch(),data=await res.json();
-        const target=Object.values(data.payload?.desks||{}).flatMap(d=>d.config.rows||[]).find(r=>r.id===linked.id);
-        assert.ok(target);target.title='';
-        await route.fulfill({response:res,json:data});
-      },{times:1});
-    }else{
-      await page.evaluate(id=>new Promise((ok,fail)=>{
-        const open=indexedDB.open('bengkel-workshop',1);open.onerror=()=>fail(open.error);
-        open.onsuccess=()=>{
-          const db=open.result,tx=db.transaction('library','readwrite'),store=tx.objectStore('library');
-          const read=store.get('workshops');read.onsuccess=()=>{
-            const data=read.result,desk=Object.values(data.payload.desks).find(d=>d.config.rows.some(r=>r.id===id));
-            desk.config.rows.find(r=>r.id===id).title='';
-            store.put(data,'workshops');
-          };
-          tx.oncomplete=()=>{db.close();ok()};tx.onabort=()=>fail(tx.error);
+    await page.evaluate(id=>new Promise((ok,fail)=>{
+      const open=indexedDB.open('bengkel-workshop',1);open.onerror=()=>fail(open.error);
+      open.onsuccess=()=>{
+        const db=open.result,tx=db.transaction('library','readwrite'),store=tx.objectStore('library');
+        const read=store.get('workshops');read.onsuccess=()=>{
+          const data=read.result,desk=Object.values(data.payload.desks).find(d=>d.config.rows.some(r=>r.id===id));
+          desk.config.rows.find(r=>r.id===id).title='';
+          store.put(data,'workshops');
         };
-      }),linked.id);
-    }
+        tx.oncomplete=()=>{db.close();ok()};tx.onabort=()=>fail(tx.error);
+      };
+    }),linked.id);
     await page.reload();await q(next).waitFor();await saved();
     assert.equal(await page.locator(next).count(),2);await shot('recovered-work');
     const file=await backup(),repaired=file.config.rows.find(r=>r.id===linked.id);

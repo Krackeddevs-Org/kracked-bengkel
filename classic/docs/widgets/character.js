@@ -106,7 +106,7 @@ const widgetCharacter=(()=>{
   function picture(key,compact=false){
     const entry=drawings[key]||widgetTools.get(key)?.drawing;
     if(!entry)return '';
-    const [base,spot,line]=entry;
+    const [base,spot='',line='']=entry;
     const style=compact?'wh-mark wc-compact':'wc-object';
     return '<svg viewBox="0 0 80 56" aria-hidden="true" focusable="false" class="'+style+'">'+
       '<path class="wc-wash" d="'+base+'"/><path class="wc-spot" d="'+spot+'"/>'+

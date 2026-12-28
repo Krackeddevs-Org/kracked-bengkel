@@ -34,8 +34,7 @@
       return true;
     }
     function downloadStep(){
-      return intro(0,'Keep a separate copy',lifeHost?'Your workspace lives in a local database. A backup lets you take it to another device.':
-        'Bengkel saves in this browser. Clearing site data can erase your work.')+
+      return intro(0,'Keep a separate copy','Bengkel saves in this browser. Clearing site data can erase your work.')+
         card('file',p.title,'One workspace · JSON backup')+
         '<p>Download a copy to store yourself or with help from a desktop AI agent.</p>'+
         note('Keep this file private. It can include notes, customer records, images and chat history.')+

@@ -54,8 +54,7 @@ const databaseWidget=(()=>{
     const symbol=currentSettings()[key]?.appearance?.style==='3d'?widgetCharacter.panelArt:widgetCharacter.picture;
     return '<div class="db-start">'+symbol('database')+
       '<div><b>Start a database</b><p>Choose your own fields or start with a project tracker or contact list.</p></div>'+
-      act('create',icon('plus')+'New database','cc-primary')+
-      (p.live?act('design',icon('table')+'Design with AI','cc-outline'):'')+'</div>'+
+      act('create',icon('plus')+'New database','cc-primary')+'</div>'+
       (p.databases.length?'<div class="db-links"><small>Use an existing database</small>'+links()+'</div>':'');
   }
   function results(db,v,s){
@@ -69,7 +68,7 @@ const databaseWidget=(()=>{
       try{
         // Avoid queuing full scans of
         // short prefixes while the user is still typing a longer term.
-        if(s.search.trim()&&Array.from(s.search.trim()).length<(lifeHost?3:4)){
+        if(s.search.trim()&&Array.from(s.search.trim()).length<4){
           await new Promise(done=>setTimeout(done,140));
           if(!node.isConnected)return;
         }
@@ -286,7 +285,6 @@ const databaseWidget=(()=>{
   function choose(ctx){
     menu(ctx,'Workspace databases','<p>Changes appear everywhere a database is linked. Removing a widget keeps its records here.</p>'+
       '<div class="db-links">'+links()+'</div>'+option('create','plus','New database')+
-      (p.live?option('design','table','Design a new database with AI'):'')+
       '<h3>'+esc(ctx.db.name)+'</h3>'+option('rename','note','Rename database')+option('unlink','minus','Unlink from this widget')+
       act('delete-db','Delete database','plain db-danger'));
   }
@@ -416,7 +414,6 @@ const databaseWidget=(()=>{
   function dispatch(ctx,b){
     const {db,v,s,panel}=ctx,{dbAct:a,id,field:k,day,month}=b.dataset;
     switch(a){
-      case 'design':return databaseAI.open(ctx.key);
       case 'retry':break;
       case 'import-csv':return importRecords(ctx);
       case 'create':return create(ctx);

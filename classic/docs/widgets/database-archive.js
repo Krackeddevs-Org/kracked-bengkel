@@ -141,7 +141,7 @@ const dbArchive=(()=>{
     stop.onclick=close.onclick=cancel;
     dialog.addEventListener('cancel',cancel);
     try{
-      if(!pagedTables)throw Error('Enable IndexedDB and WebAssembly or open this backup in the desktop app.');
+      if(!pagedTables)throw Error('Enable IndexedDB and WebAssembly to open this backup.');
       const base=await dbDisk.idle();
       const databases=data.config.databases.slice();
       for(const {index} of tables){

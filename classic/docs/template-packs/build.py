@@ -84,7 +84,7 @@ def build(raw, entry):
         raise ValueError('Duplicate or invalid widget object')
     objects={k:(editions/(k+'.svg')).read_text(encoding='utf-8').strip() for k in art_keys}
     def widgets(ext):
-        files = (('database-model','database-browser','database-disk','database-archive') if ext=='js' else ()) + widget_files + (('note-markdown','note-layout','note-graph') if ext=='js' else ())
+        files = (('page-layout','board-check','daily-csv','database-model','database-browser','database-disk','database-archive') if ext=='js' else ()) + widget_files + (('note-markdown','note-layout','note-graph') if ext=='js' else ())
         embedded = '\n'.join(read('../widgets/'+name+'.'+ext) for name in files)
         if ext=='js':
             if embedded.count('__WIDGET_OBJECTS__')!=1:

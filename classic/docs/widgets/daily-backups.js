@@ -198,7 +198,6 @@
           (!record?'<small>If asked, allow access on every visit to keep backups automatic.</small>':''):'')+
         '<p role="status"'+(problem?' class="daily-error"':'')+'>'+esc(status)+'</p>'+
         (record?'<div class="daily-tools">'+action('choose','Change folder','cc-outline')+action('stop','Turn off','cc-outline')+'</div>':'')+
-        action('closed',icon('clock')+'Back up when Bengkel is closed'+icon('right'),'daily-link')+
         '<div class="daily-actions">'+(supported||panel.dataset.from!=='guide'?action('back',icon('left')+back):'')+(!supported?
           action('guide','Manual backup','cc-primary'):!record?action('choose',icon('drawer')+'Choose folder','cc-primary'):
           paused?action('reconnect','Reconnect folder','cc-primary'):action('now',icon('drawer')+'Back up now','cc-primary'))+'</div>';
@@ -213,39 +212,11 @@
       paint(supported);
       run('open');
     }
-    // This panel only explains setup. A webpage can't install a background job.
-    function closedGuide(from,server=false){
-      const tab=(id,label,active)=>button('daily',id,label,active?'cc-outline':'',active);
-      const route=server?
-        '<li>Use the private Workshop on your own Linux server. Keep it accessible through your SSH tunnel.</li>'+
-        '<li>From the Bengkel repository on that server, run this as the Workshop user for the default data directory.'+
-        '<code>python3 -I -B app/hermes/workshop_backups.py enable --folder &quot;$HOME/Bengkel Backups&quot;</code></li>'+
-        '<li>Check the first copy on the server. The user’s systemd timer must stay active after logout. Use <b>status</b> or <b>disable</b> in place of <b>enable --folder …</b> to check or stop it.</li>':
-        '<li>Open the installed Bengkel Workshop app on your Mac. Keep the app in a permanent location.</li>'+
-        '<li>In the Mac menu bar, choose <b>Bengkel → Background backups… → Choose Folder…</b> Select a private folder outside cloud sync.</li>'+
-        '<li>Check the first backup in the same menu. You can quit Bengkel. Stay signed in to your Mac or let it catch up at login.</li>';
-      modal('Back up when Bengkel is closed','<div id="daily-closed" data-from="'+from+'">'+
-        '<p>The installed Workshop can save a copy at 8 pm local time, even after you quit. Choose where your work lives.</p>'+
-        '<div class="daily-tools" role="group" aria-label="Workshop location">'+
-        tab('mac','On my Mac',!server)+tab('vps','On my VPS',server)+'</div>'+
-        '<ol>'+route+'</ol>'+
-        '<p><b>Moving from a browser?</b> Download each workspace in Data &amp; kits, then use <b>Restore copy</b> in the installed Workshop. Keep working there. Browser saves won’t sync across.</p>'+
-        '<small>All personal workspaces from every profile in that installation are included. The files are unencrypted. Browser folder backups remain separate.</small>'+
-        '<div class="daily-actions">'+button('daily','return',icon('left')+'Daily backups')+
-        button('daily','done','Done','cc-primary')+'</div></div>');
-    }
     dialog.addEventListener('click',event=>{
       const button=event.target.closest('[data-daily-backups],[data-daily]');
       if(!button)return;
       if(button.hasAttribute('data-daily-backups'))return show(button.dataset.dailyBackups==='guide');
       const action=button.dataset.daily;
-      if(action==='closed')return closedGuide(button.closest('#daily-backups').dataset.from,!!document.querySelector('meta[name=bengkel-storage-only]'));
-      if(action==='mac'||action==='vps'){
-        closedGuide(button.closest('#daily-closed').dataset.from,action==='vps');
-        return dialog.querySelector('[data-daily="'+action+'"]').focus();
-      }
-      if(action==='return')return show(button.closest('#daily-closed').dataset.from==='guide');
-      if(action==='done')return dialog.close();
       if(action==='guide')return backupGuide(false);
       if(action==='back')return button.closest('#daily-backups').dataset.from==='guide'?backupGuide(false):preferences();
       run(action);

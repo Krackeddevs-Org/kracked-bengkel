@@ -73,7 +73,7 @@ const insightsWidget=(()=>{
       review.textContent='Checking the CSV…';
       try{
         if(selected.size>1048576)throw Error('Use a CSV up to 1 MiB.');
-        const report=brainMetrics.read(await selected.text());
+        const report=dailyCsv.read(await selected.text());
         if(!form.isConnected||!dialog.open)return;
         const label='CSV · '+report.period+' · '+report.coverage;
         review.innerHTML='<b>'+esc(label)+'</b><small>Choose up to six measures to replace the current figures and source. Check your question and next step before saving.</small>'+
