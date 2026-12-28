@@ -1,5 +1,6 @@
-/site/dist/
-/node_modules/
+/classic/site/dist/
+target/
+node_modules/
 .env
 .env.*
 .DS_Store

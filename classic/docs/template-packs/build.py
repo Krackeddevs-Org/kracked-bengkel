@@ -10,7 +10,7 @@ out = Path(sys.argv[2]) if len(sys.argv)>2 else HERE.parent / 'template-packs.ht
 packs = json.loads(read('learning.json')) | json.loads(read('business.json'))
 keys = 'student teacher tutor builder shop small entrepreneur freelance'.split()
 data = {k:packs[k] for k in keys}
-scenes = subprocess.check_output(['node',str(HERE/'dither.cjs')], text=True)
+scenes = subprocess.check_output(['node',str(HERE/'dither.cjs')], encoding='utf-8')
 # Both standalone packs and the workshop use local stills, with no runtime requests.
 for name,source in [('pond', HERE/'pond.webp'), ('lake', HERE/'lake-night.webp')]:
     image = base64.b64encode(source.read_bytes()).decode('ascii')
@@ -78,11 +78,11 @@ def build(raw, entry):
     widget_files+=('page-commands','backup-guide','daily-backups','library-samples','finish','basic','instruments','deskclock','library')
     # Only the reviewed pairs in this manifest are part of an offline build.
     editions=HERE.parent/'widgets'/'editions'
-    parts=json.loads((editions/'index.json').read_text())
+    parts=json.loads((editions/'index.json').read_text(encoding='utf-8'))
     art_keys=parts['objects']+[key for pair in parts['pairs'] for key in pair]
     if len(set(art_keys))!=len(art_keys) or not all(re.fullmatch(r'[a-z]+(-[a-z]+)?',key) for key in art_keys):
         raise ValueError('Duplicate or invalid widget object')
-    objects={k:(editions/(k+'.svg')).read_text().strip() for k in art_keys}
+    objects={k:(editions/(k+'.svg')).read_text(encoding='utf-8').strip() for k in art_keys}
     def widgets(ext):
         files = (('database-model','database-browser','database-disk','database-archive') if ext=='js' else ()) + widget_files + (('note-markdown','note-layout','note-graph') if ext=='js' else ())
         embedded = '\n'.join(read('../widgets/'+name+'.'+ext) for name in files)
@@ -92,13 +92,13 @@ def build(raw, entry):
             embedded=embedded.replace('__WIDGET_OBJECTS__',dumps(objects))
             if embedded.count('__DATABASE_WASM__') != 1:
                 raise ValueError('Missing or duplicate Rust database engine')
-            wasm=(HERE/'../../app/records/database.wasm').read_bytes()
+            wasm=(HERE/'../../../crates/records/database.wasm').read_bytes()
             embedded=embedded.replace('__DATABASE_WASM__',base64.b64encode(wasm).decode('ascii'))
             editor = read('../widgets/editor/codemirror.js')
             if '</script' in editor.lower():
                 raise ValueError('Unsafe inline editor bundle')
             return editor+'\n'+embedded+'\n'+read('../widgets/page-live.js')
-        treatments='\n'.join((editions/('-'.join(pair)+'.css')).read_text() for pair in parts['pairs'])
+        treatments='\n'.join((editions/('-'.join(pair)+'.css')).read_text(encoding='utf-8') for pair in parts['pairs'])
         # The original edition rules still apply to existing workspaces.
         treatments=treatments.replace('#cc-body [data-edition=', '#cc-body :where(:not([data-finish="basic"]))[data-edition=')
         treatments+='\n'+'\n'.join(read('../widgets/'+name+'.css') for name in ('devices','panels'))
@@ -155,11 +155,11 @@ def build(raw, entry):
 
 if __name__=='__main__':
     if '--integrated' in sys.argv:
-        out.write_text(build(raw,''),encoding='utf-8')
+        out.write_text(build(raw,''),encoding='utf-8',newline='\n')
     else:
-        out.write_text(build(raw,'gallery'),encoding='utf-8')
+        out.write_text(build(raw,'gallery'),encoding='utf-8',newline='\n')
         if '--all' in sys.argv:
             target=out.parent/'centres'
             target.mkdir(exist_ok=True)
             for key,pack in data.items():
-                (target/(pack['name']+'.html')).write_text(build(raw,key),encoding='utf-8')
+                (target/(pack['name']+'.html')).write_text(build(raw,key),encoding='utf-8',newline='\n')
