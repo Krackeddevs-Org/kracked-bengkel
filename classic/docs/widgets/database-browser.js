@@ -82,7 +82,7 @@ const dbBrowser=(()=>{
         binary=dbModel.binary();
         // WebKit reads the script asynchronously after the constructor.
         workerURL=URL.createObjectURL(new Blob(['(',workerMain.toString(),')()'],{type:'text/javascript'}));
-        worker=new Worker(workerURL,{name:'Bengkel records'});
+        worker=new Worker(workerURL,{name:'Kracked Bengkel records'});
       }
       worker.onmessage=e=>{
         if(e.data.error)reject(Error(e.data.error));

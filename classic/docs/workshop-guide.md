@@ -1,8 +1,8 @@
-# Bengkel user guide
+# Kracked Bengkel user guide
 
-[Bengkel](../README.md) · [Templates](#start-with-a-template-pack) · [Pages](#pages-and-subpages) · [Widgets](#arrange-a-command-centre) · [Walkthrough](#your-first-day)
+[Kracked Bengkel](../README.md) · [Templates](#start-with-a-template-pack) · [Pages](#pages-and-subpages) · [Widgets](#arrange-a-command-centre) · [Walkthrough](#your-first-day)
 
-[Download Bengkel.html](https://github.com/enonforetsam/bengkel/raw/refs/heads/main/Bengkel.html) and open it in your browser, or [run the complete site](setup.md#run-the-full-site). The browser keeps your workspace on this device. Use **Data & kits** to download a backup before changing devices or clearing browser data.
+[Download Bengkel.html](https://github.com/Krackeddevs-Org/kracked-bengkel/raw/refs/heads/main/classic/Bengkel.html) and open it in your browser, or [run the complete site](setup.md#run-the-full-site). The browser keeps your workspace on this device. Use **Data & kits** to download a backup before changing devices or clearing browser data.
 
 ## Try a starter kit
 
@@ -22,7 +22,7 @@ Choose **Themes** in the top bar or in **Personalise**. On a phone, tap the two-
 
 **Build your own** starts from the current look. Name the theme, choose a base style, artwork, font and outlines, then adjust the surface, text, accent and outline colours. Use the swatches or type six-digit hex colours. **Preview** shows the workspace without saving. **Back to editing** returns to the controls. **Save theme** stores up to 12 named designs under **My themes**. Edit an existing theme there or use **Build your own** to make a copy. Saved designs use their own colours. Choosing a built-in style or mode switches back to the presets. Resetting leaves saved designs available.
 
-For help from an AI, select **Use AI**, describe the look, then choose **Copy prompt**. Paste the prompt in Claude, Codex or another assistant. Bring its JSON reply back to **Use AI** and select **Review design**. Check the preview before saving. **Copy JSON** also lets you take the design to another browser. Bengkel includes only the idea and theme settings in the prompt. It accepts a fixed list of design choices and requires at least 4.5 to 1 contrast between text and the surface. It adjusts faint accents for legibility.
+For help from an AI, select **Use AI**, describe the look, then choose **Copy prompt**. Paste the prompt in Claude, Codex or another assistant. Bring its JSON reply back to **Use AI** and select **Review design**. Check the preview before saving. **Copy JSON** also lets you take the design to another browser. Kracked Bengkel includes only the idea and theme settings in the prompt. It accepts a fixed list of design choices and requires at least 4.5 to 1 contrast between text and the surface. It adjusts faint accents for legibility.
 
 Your theme follows you between workspaces and pages on the same site in this browser. Private browsing sessions, separate installations and downloaded files can have their own settings. Backgrounds, logos and widget names still belong to each workspace.
 
@@ -34,7 +34,7 @@ Hover over a page, focus it with the keyboard or open the sidebar on a touchscre
 
 Drag a module or page by its label or the six-dot handle. A line shows where it will land. Drop a page on the middle of another page or module to nest it. Its subpages move with it. Drop on **Command centre** or **New page** to bring it back to the top level. Move modules between **Pinned** and **More modules** to pin or unpin them.
 
-On a phone, drag the handle. Click or tap it for move options. With the handle focused, press ↑ or ↓ to reorder, → to nest a page under the previous item or ← to move it out. **Escape** cancels a drag. Bengkel saves moves automatically in this workspace.
+On a phone, drag the handle. Click or tap it for move options. With the handle focused, press ↑ or ↓ to reorder, → to nest a page under the previous item or ← to move it out. **Escape** cancels a drag. Kracked Bengkel saves moves automatically in this workspace.
 
 Choose **New page** on the command centre, or **New subpage** inside a module or page. For example, open Assignments, create Fieldwork, then add Research notes inside Fieldwork. Use the arrows in the sidebar to expand a branch. Use the path at the top to go back up.
 

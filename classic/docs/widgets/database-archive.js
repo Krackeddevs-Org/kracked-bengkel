@@ -39,7 +39,7 @@ const dbArchive=(()=>{
   }
   async function download(){
     if(lifeBackupBlocked())throw Error('Your workspace did not load completely, so a backup would be empty or partial. Reload to try again.');
-    const name='Bengkel-'+lifeDate()+'.json',owner=p;
+    const name='Kracked-Bengkel-'+lifeDate()+'.json',owner=p;
     if(!owner.databases.some(db=>db.storage))return {name,file:lifeDownload(name,lifeCopy())};
     const base=await dbDisk.idle();
     check(owner===p);

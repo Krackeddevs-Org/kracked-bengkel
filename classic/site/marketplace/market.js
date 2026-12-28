@@ -53,7 +53,7 @@ function saveFile(raw){
   const kit=checkKit(raw);
   const url=URL.createObjectURL(new Blob([JSON.stringify(kit,null,2)],{type:'application/json'}));
   const a=document.createElement('a');
-  a.href=url;a.download=(kit.name.replace(/[^\p{L}\p{N}_-]+/gu,'-')||'Bengkel')+'.json';a.click();
+  a.href=url;a.download=(kit.name.replace(/[^\p{L}\p{N}_-]+/gu,'-')||'Kracked-Bengkel')+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
 }
 function install(raw){
@@ -71,7 +71,7 @@ function preview(kit){
 }
 function tile(k,draft=false){
   return `<a class="tile" href="#${draft?'draft':'kit'}/${encodeURIComponent(k.id)}">${cover(k)}
-    <div class="tile-body"><div class="row sub">${draft?'Private draft':'Bengkel · Starter'}</div>
+    <div class="tile-body"><div class="row sub">${draft?'Private draft':'Kracked Bengkel · Starter'}</div>
     <h2>${h(k.kit.name||'Untitled kit')}</h2><p>${h(k.description||'Continue editing your layout and shortcuts.')}</p>
     <div class="stats sub"><span>${plural(k.kit.panels.flat().length,'widget')} · ${plural(k.kit.actions.length,'shortcut')}</span><span>${draft?'Edit →':'Open →'}</span></div></div></a>`;
 }
@@ -114,10 +114,10 @@ function detail(id){
   const k=starter(id);
   if(!k)throw Error('This starter is unavailable. Choose another kit from the gallery.');
   checkKit(k.kit);
-  document.title=k.kit.name+' · Bengkel';
+  document.title=k.kit.name+' · Kracked Bengkel';
   main.innerHTML=`<a class="crumb" href="#discover">← All kits</a><div class="columns">
     <aside class="panel">${cover(k)}<div class="stack padded">
-    <h1>${h(k.kit.name)}</h1><div class="sub">Bengkel · Starter</div>
+    <h1>${h(k.kit.name)}</h1><div class="sub">Kracked Bengkel · Starter</div>
     <p class="preserve">${h(k.description)}</p>
     <button class="primary" id="install">Add to workshop</button>
     <div class="row equal"><button id="download">Download kit</button><button id="share">Copy link</button></div>
@@ -136,7 +136,7 @@ function detail(id){
 function route(){
   if(modal.open)modal.close();
   const [page='discover',id='']=location.hash.slice(1).split('/');
-  document.title='Kit gallery · Bengkel';
+  document.title='Kit gallery · Kracked Bengkel';
   $$('[data-nav]').forEach(a=>a.setAttribute('aria-current',a.dataset.nav===(page||'discover')?'page':'false'));
   $('#create').hidden=page==='draft'||page==='create';
   window.scrollTo(0,0);

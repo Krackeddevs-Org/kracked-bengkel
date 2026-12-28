@@ -1,6 +1,6 @@
 /* Bengkel meeting notes: dated records with notes and an optional next step.
    Dates are local YYYY-MM-DD strings. Nothing is sent anywhere; "Add to tasks"
-   creates one Bengkel inbox task per meeting and links it by id. */
+   creates one Kracked Bengkel inbox task per meeting and links it by id. */
 widgetTools.set('meetings',(()=>{
   const MAX=100,TITLE=80,NOTES=5000,OWNER=40,ACTION=160;
   const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];

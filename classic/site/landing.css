@@ -92,7 +92,7 @@ h2{font-size:var(--h2);text-wrap:balance}
 summary,footer,footer a{display:flex;align-items:center}
 nav{position:relative;z-index:5;border-bottom:1px solid var(--rule);background:var(--bg)}
 .nav-row{height:80px;justify-content:space-between;gap:20px;position:relative}
-.logo{gap:10px;font-family:"Space Grotesk",var(--font-ui);font-size:28px;font-weight:var(--wordmark-weight);letter-spacing:var(--wordmark-tracking);min-height:44px}
+.logo{gap:10px;font-family:"Space Grotesk",var(--font-ui);font-size:28px;font-weight:var(--wordmark-weight);letter-spacing:var(--wordmark-tracking);min-height:44px;white-space:nowrap}
 .logo img{flex:none}
 .links{gap:clamp(20px,2.6vw,40px);font-size:var(--base);font-weight:540;color:var(--text)}
 .actions,.repo,.more,.meta,.meta li{display:flex;align-items:center}
@@ -640,8 +640,8 @@ footer a{gap:6px}
 @media(max-width:760px){
   footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;font-size:var(--tiny);justify-items:start}
   .footer-brand{grid-column:1/-1;margin-bottom:14px;gap:8px;flex-wrap:wrap}
-  .footer-wordmark{width:138px;height:21px}
 }
+@media(max-width:340px){:root .nav-row .logo{font-size:14px}.nav-row .logo img{width:22px;height:22px}}
 main.wrap{padding:8vh 0}.kicker{margin:48px 0 10px;color:var(--accent);font-weight:650}.install{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:1080px){
   :root{--gutter:4vw;--gap:16px}
@@ -739,6 +739,7 @@ main.wrap{padding:8vh 0}.kicker{margin:48px 0 10px;color:var(--accent);font-weig
   summary{min-height:64px;gap:16px}
   details p{padding-right:16px;font-size:15px}
 }
+@media(max-width:410px){.logo{font-size:19px;gap:7px}}
 @media(max-width:380px){
   :root{--gutter:14px;--h1:11.3vw}
   .hero-inner{padding-top:36px}
@@ -750,8 +751,9 @@ main.wrap{padding:8vh 0}.kicker{margin:48px 0 10px;color:var(--accent);font-weig
   .meta .ic{width:13px}
   .caption .ic,.snippet small{display:none}
   .nav-row{gap:4px}
-  .logo{font-size:20px;gap:6px}
-  .nav-open{padding-inline:10px}
+  .logo{font-size:16px;gap:5px}
+  .logo img{width:24px;height:24px}
+  .nav-open{padding-inline:10px;white-space:nowrap}
   .nav-open .ic{display:none}
   .more{font-size:var(--tiny)}
   #examples h2{font-size:6.25vw}
@@ -829,7 +831,6 @@ main.wrap{padding:8vh 0}.kicker{margin:48px 0 10px;color:var(--accent);font-weig
   }
   @media(max-width:380px){
     & .nav-row .repo{width:32px}
-    & .logo{font-size:18px;gap:5px}
     & .nav-row .nav-open{padding-inline:9px}
     & .nav-open .ic{display:none}
     & .hero h1{font-size:34px}

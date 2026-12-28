@@ -73,7 +73,7 @@ async function check(browser, width, height) {
       assert.ok(await image.evaluate(async img => {await img.decode();return img.naturalWidth>0}));
     }
     assert.equal(await page.locator('footer a[href="/emojis/"]').innerText(),'Emoji packs');
-    const mark = page.locator('footer svg[role="img"][aria-label="Bengkel"]');
+    const mark = page.locator('footer svg[role="img"][aria-label="Kracked Bengkel"]');
     assert.ok(await mark.isVisible(), 'Footer wordmark visible at ' + width);
     assert.ok(await mark.evaluate(svg => {
       const box = svg.getBoundingClientRect();
@@ -81,8 +81,8 @@ async function check(browser, width, height) {
       return box.width >= 138 && box.height >= 21 && box.left >= 0 && box.right <= innerWidth &&
         (box.right <= credit.left || box.bottom <= credit.top);
     }), 'Wordmark must fit alongside or above the footer credit at ' + width);
-    assert.equal(await page.locator('.logo').innerText(), 'Bengkel');
-    assert.equal(await page.locator('a[download="Bengkel.html"]').getAttribute('href'), '/workshop/index.html');
+    assert.equal(await page.locator('.logo').innerText(), 'Kracked Bengkel');
+    assert.equal(await page.locator('a[download="Kracked-Bengkel.html"]').getAttribute('href'), '/workshop/index.html');
     const logo = page.locator('.logo img');
     const iconURL = await logo.getAttribute('src');
     assert.equal(new URL(iconURL, origin).pathname,'/icon.svg');
@@ -114,7 +114,7 @@ async function check(browser, width, height) {
     }
     for (const selector of ['nav .repo', '.open-source a', 'footer a[href^="https:"]']) {
       const source = page.locator(selector);
-      assert.equal(await source.getAttribute('href'), 'https://github.com/enonforetsam/bengkel');
+      assert.equal(await source.getAttribute('href'), 'https://github.com/Krackeddevs-Org/kracked-bengkel');
       assert.ok(await source.isVisible(), 'Public source link is hidden');
     }
     assert.match(await page.locator('.open-source').innerText(), /Bengkel.*open source/i);

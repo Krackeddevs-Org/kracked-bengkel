@@ -1,4 +1,4 @@
-"""Build the offline pack library from the Bengkel workshop with native kit support."""
+"""Build the offline pack library from the Kracked Bengkel workshop with native kit support."""
 import base64, json, re, subprocess, sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -120,7 +120,7 @@ def build(raw, entry):
         patch("'bengkel-workshop'",repr(ns))
         for key in ('bengkel.workspaces.v2','bengkel.desk.v1.','bengkel.desk.v2.','bengkel.current.v2'):
             page=page.replace("'"+key+"'", "'"+ns+"."+key+"'")
-        patch('<title>Bengkel · Command centre</title>', '<title>Bengkel · '+(data[entry]['name'] if entry in data else 'Template packs')+'</title>')
+        patch('<title>Kracked Bengkel · Command centre</title>', '<title>Kracked Bengkel · '+(data[entry]['name'] if entry in data else 'Template packs')+'</title>')
     # The rail moves into the manual setup preview. Reuse its static background.
     page=re.sub(r'(<div class="rail-art" aria-hidden="true">)<svg .*?</svg>\s*</div>',r'\1</div>',page,count=1,flags=re.S)
     if 'class="bk-identity"' not in page and 'centreHeading(' not in page:

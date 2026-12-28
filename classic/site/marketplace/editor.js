@@ -156,7 +156,7 @@ function editKit(id){
   }
   function draw(newStep){
     step=newStep;
-    document.title='Create kit · Bengkel';
+    document.title='Create kit · Kracked Bengkel';
     main.innerHTML=`<div class="spread editor-head"><h1>Create kit</h1><a class="crumb" href="#mine">My kits →</a></div>
       <div class="steps">${names.map((name,i)=>btn(`data-step="${i}" aria-current="${i===step?'step':'false'}"`,`<b>${i+1}</b> ${name}`)).join('')}</div>
       <div class="editor-grid"><form id="editor" class="editor stack">
@@ -265,7 +265,7 @@ function editKit(id){
         if(file.size>160000)throw Error('Choose a kit under 160 KB.');
         const imported=checkKit(JSON.parse(await file.text()));
         if(warning.isConnected)copyExample({kit:imported});
-      }catch{showError(warning,new Error('Choose a valid Bengkel kit. Private backups cannot be imported here.'))}
+      }catch{showError(warning,new Error('Choose a valid Kracked Bengkel kit. Private backups cannot be imported here.'))}
       e.target.value='';
     };
     $$('[data-step]').forEach(b=>b.onclick=()=>next(+b.dataset.step));

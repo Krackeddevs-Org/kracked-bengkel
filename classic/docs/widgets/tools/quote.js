@@ -117,7 +117,7 @@ widgetTools.set('quote',(()=>{
     }
     if('qtExport' in d){
       if(!c.lines.length||dirty(c))return false;
-      lifeDownload('Bengkel-quote.txt',exportText(c),'text/plain;charset=utf-8');
+      lifeDownload('Kracked-Bengkel-quote.txt',exportText(c),'text/plain;charset=utf-8');
       return false;
     }
     if('qtRemove' in d){

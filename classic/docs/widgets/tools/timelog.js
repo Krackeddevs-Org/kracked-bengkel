@@ -182,7 +182,7 @@ widgetTools.set('timelog',(()=>{
           return '"'+literal.replaceAll('"','""')+'"';
         };
         const records=rows.map(e=>[e.date,e.project,e.minutes,e.note].map(cell).join(','));
-        lifeDownload('Bengkel-time-'+keyOf(view(c).start)+'.csv',
+        lifeDownload('Kracked-Bengkel-time-'+keyOf(view(c).start)+'.csv',
           '\ufeffDate,Project,Minutes,Note\r\n'+records.join('\r\n')+'\r\n','text/csv;charset=utf-8');
       }
       return false;

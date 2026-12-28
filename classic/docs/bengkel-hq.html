@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Bengkel · Workspace previews</title>
+<title>Kracked Bengkel · Workspace previews</title>
 <style>
   body{margin:0;background:var(--bt-bg,light-dark(#edf1f7,#101620));padding:clamp(0px,4vw - 24px,48px) 0}
   main{margin:auto;max-width:1120px}
   button,a,select,label{cursor:pointer}
 </style>
 <script>
-  // The public build and the checked-out example share Bengkel's local fonts.
+  // The public build and the checked-out example share Kracked Bengkel's local fonts.
   const fonts=document.createElement('link')
   fonts.rel='stylesheet'
   fonts.href=location.protocol==='file:'?'../web/typography.css':'/assets/typography.css'
@@ -20,14 +20,14 @@
 </head>
 <body>
 <main data-hq-page>
-<div id="bengkel-hq" aria-label="Bengkel workspace previews">
+<div id="bengkel-hq" aria-label="Kracked Bengkel workspace previews">
   <div class="hq-nav">
     <div class="hq-brand">
       <svg viewBox="0 0 64 64" aria-hidden="true" width="29" height="29">
         <path fill="var(--bt-accent,var(--hq-blue))" d="M5 15Q5 4 16 4H29V18Q29 30 17 30H5ZM33 4H42A13 13 0 0 1 42 30Q33 30 33 20Z"/>
         <path fill="var(--bt-brand-soft,var(--hq-mint))" d="M5 34H17Q29 34 29 46V60H16Q5 60 5 49Z"/>
         <path fill="var(--bt-brand-deep,var(--hq-deep))" d="M33 44Q33 34 43 34H46A13 13 0 0 1 46 60H33Z"/>
-      </svg>Bengkel
+      </svg>Kracked Bengkel
     </div>
     <div class="hq-pick" role="group" aria-label="Choose a workspace">
       <button type="button" data-hq="student">Student HQ</button>
@@ -522,7 +522,7 @@
   if(full&&!standalone){
     const home=document.createElement('a'),brand=find('.hq-brand')
     home.href='/'
-    home.setAttribute('aria-label','Bengkel home')
+    home.setAttribute('aria-label','Kracked Bengkel home')
     home.append(...brand.childNodes)
     brand.append(home)
   }
@@ -1202,7 +1202,7 @@
     find('h1').textContent=name
     find('#hq-sub').textContent=sub
     if(full){
-      document.title=name+' · Bengkel'
+      document.title=name+' · Kracked Bengkel'
       find('.hq-bottom').hidden=false
       find('#hq-open').href=(standalone?'./workshop-architecture.html':'/workshop/')+'#centre-'+centre
     }

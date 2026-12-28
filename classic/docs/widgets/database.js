@@ -409,7 +409,7 @@ const databaseWidget=(()=>{
         .catch(e=>announce(e.message)).finally(()=>{button.disabled=false;button.textContent='Export CSV'});
       return;
     }
-    lifeDownload('Bengkel-records.csv',dbModel.csv(db,v,s.search),'text/csv;charset=utf-8');
+    lifeDownload('Kracked-Bengkel-records.csv',dbModel.csv(db,v,s.search),'text/csv;charset=utf-8');
   }
   function dispatch(ctx,b){
     const {db,v,s,panel}=ctx,{dbAct:a,id,field:k,day,month}=b.dataset;

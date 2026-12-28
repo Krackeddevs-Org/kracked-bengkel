@@ -74,7 +74,7 @@
     function draw(){
       const brand=root.querySelector('#rail .brand').outerHTML;
       const head='<div class="pk-head">'+brand+
-        '<div class="wl-switch" role="group" aria-label="Browse Bengkel">'+
+        '<div class="wl-switch" role="group" aria-label="Browse Kracked Bengkel">'+
         btn('browse','',icon('templates')+'Template packs','plain',!browsingWidgets)+
         btn('widgets','',icon('home')+'Widget library','plain',browsingWidgets)+'</div>'+themeButton()+(p.live?btn('home','',icon('left')+esc(p.title),'plain'):btn('blank','',icon('plus')+'Start blank'))+'</div>';
       if(browsingWidgets)return widgetLibrary.draw(head);
@@ -253,14 +253,14 @@
         const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
           '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;;img-src data:;style-src &apos;unsafe-inline&apos;;base-uri &apos;none&apos;"><title>'+esc(t.title)+'</title>'+
           '<style>@page{margin:18mm}body{max-width:42rem;margin:2rem auto;padding:0 1.3rem;color:#171e2d;font:16px/1.48 system-ui;overflow-wrap:anywhere}header{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700}img{width:21px;height:21px}h1{margin:.6em 0;font-size:2em;line-height:1.2;letter-spacing:-.03em}h2{font-size:.88em;margin:0 0 .25rem}section{border-top:1px solid #ced4df;padding:.85rem 0;break-inside:avoid}p{margin:0;white-space:pre-wrap}hr{margin:2.1rem 0 0;border:0;border-top:1px solid #aeb8cb}@media print{body{margin:0;padding:0;font-size:11pt}}</style>'+
-          '<header>'+mark+'Bengkel</header><h1>'+esc(t.title)+'</h1>'+blocks.join('')+
+          '<header>'+mark+'Kracked Bengkel</header><h1>'+esc(t.title)+'</h1>'+blocks.join('')+
           (practice?'<section><h2>Working space</h2><hr><hr><hr><hr></section>':'')+'</html>';
         lifeDownload(t.module+'.html',html,'text/html');
       }
       const preview=document.createElement('dialog');
       preview.className='pk-share';
       preview.setAttribute('aria-label','Share copy');
-      preview.innerHTML='<div class="dialog-head"><h2>Share copy</h2></div><p>Review the answers below. The printable page includes the Bengkel logo.</p><pre class="ob-file">'+
+      preview.innerHTML='<div class="dialog-head"><h2>Share copy</h2></div><p>Review the answers below. The printable page includes the Kracked Bengkel logo.</p><pre class="ob-file">'+
         esc(lines.length?content:'Fill in at least one public field first.')+'</pre><div class="actions"><button type="button" class="cc-outline">Back</button><button type="button" class="cc-primary" '+(!lines.length?'disabled':'')+'>Download text</button><button type="button" class="cc-outline pk-print" '+(!lines.length?'disabled':'')+'>Printable page</button></div>';
       preview.querySelector('.cc-outline').onclick=()=>preview.close();
       preview.querySelector('.cc-primary').onclick=()=>lifeDownload(t.module+'.txt',content+'\n','text/plain');

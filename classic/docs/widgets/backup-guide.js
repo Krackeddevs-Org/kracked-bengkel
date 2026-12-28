@@ -16,7 +16,7 @@
     const action=(key,label,style='',pressed)=>button('bg',key,label,style,pressed);
     const names=['Download','Store','Check'];
     let requested=null,checked=null,mode='manual';
-    const prompt='Let me choose a Bengkel JSON file and a private local folder. Make a dated copy there. Don’t inspect the contents, upload or overwrite files. Tell me the new file path.';
+    const prompt='Let me choose a Kracked Bengkel JSON file and a private local folder. Make a dated copy there. Don’t inspect the contents, upload or overwrite files. Tell me the new file path.';
     const intro=(step,title,body)=>'<div class="bg-intro">'+backupScene(step)+'<div><h3 tabindex="-1">'+title+'</h3><p>'+body+'</p></div></div>';
     const actions=items=>'<div class="bg-actions">'+items+'</div>';
     const note=text=>'<p class="bg-note">'+icon('lock')+text+'</p>';
@@ -34,7 +34,7 @@
       return true;
     }
     function downloadStep(){
-      return intro(0,'Keep a separate copy','Bengkel saves in this browser. Clearing site data can erase your work.')+
+      return intro(0,'Keep a separate copy','Kracked Bengkel saves in this browser. Clearing site data can erase your work.')+
         card('file',p.title,'One workspace · JSON backup')+
         '<p>Download a copy to store yourself or with help from a desktop AI agent.</p>'+
         note('Keep this file private. It can include notes, customer records, images and chat history.')+
@@ -44,11 +44,11 @@
         actions(action('exit',icon('left')+(fromData?'Data & kits':'Settings'))+action('download',icon('drawer')+'Download backup','cc-primary'));
     }
     function storeStep(){
-      return intro(1,'Choose a private folder',requested?'Find <b>'+esc(requested.name)+'</b> in Downloads or your chosen folder.':'Start with a Bengkel JSON file you already downloaded.')+
+      return intro(1,'Choose a private folder',requested?'Find <b>'+esc(requested.name)+'</b> in Downloads or your chosen folder.':'Start with a Kracked Bengkel JSON file you already downloaded.')+
         '<div class="bg-modes" role="group" aria-label="How to store your copy">'+
         action('manual',icon('person')+'By myself','',mode==='manual')+action('ai',icon('bubble')+'With AI','',mode==='ai')+'</div>'+
         (mode==='manual'?'<ol><li>Open Finder, File Explorer or Files on your phone.</li>'+
-          '<li>Copy the JSON file into a folder like <b>Bengkel Backups</b>. Choose a folder outside cloud sync to keep it local.</li>'+
+          '<li>Copy the JSON file into a folder like <b>Kracked Bengkel Backups</b>. Choose a folder outside cloud sync to keep it local.</li>'+
           '<li>Keep the date and <b>.json</b> ending. Make a fresh copy after important edits.</li></ol>':
           '<div class="bg-ai"><p>On the computer with the file, paste this into a trusted agent with file access. Never attach the backup to a chat.</p>'+
           '<textarea id="bg-prompt" aria-label="Instructions for your desktop agent" readonly rows="4">'+esc(prompt)+'</textarea>'+
@@ -56,7 +56,7 @@
         actions(back+action('next','Check the file'+icon('right'),'cc-primary'));
     }
     function checkStep(){
-      return intro(2,'Try opening your backup','Select the JSON file from your backup folder. Bengkel checks it on this device without restoring it.')+
+      return intro(2,'Try opening your backup','Select the JSON file from your backup folder. Kracked Bengkel checks it on this device without restoring it.')+
         '<label class="bg-pick">'+icon('file')+'Choose a JSON file<input id="bg-file" type="file" accept=".json,application/json"></label>'+
         '<p role="alert"></p><div role="status"></div>'+
         '<p>To recover work later, go to <b>Settings → Data & kits</b>, choose the backup and select <b>Restore copy</b>. Your original stays in place.</p>'+
@@ -134,12 +134,12 @@
         if(!current())return;
         checked=data;
         status.innerHTML=card('tick',data.title,matches?'Matches the copy you just downloaded.':requested?
-          'This backup opens, but it differs from the one you just downloaded.':'Bengkel can read this backup.');
+          'This backup opens, but it differs from the one you just downloaded.':'Kracked Bengkel can read this backup.');
         restore.hidden=false;
       }catch{
         if(!current())return;
         status.textContent='';picker.value='';
-        error.textContent='This file didn’t pass the check. Choose a Bengkel workspace JSON backup or download a new copy.';
+        error.textContent='This file didn’t pass the check. Choose a Kracked Bengkel workspace JSON backup or download a new copy.';
       }
     });
     dialog.addEventListener('close',()=>{checked=null;requested=null;},{once:true});

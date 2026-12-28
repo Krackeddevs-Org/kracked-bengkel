@@ -57,7 +57,7 @@
       }
       await dbArchive.open(file);
       const title=desk.title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'Workspace';
-      const name='Bengkel-'+day+'-'+title+'-'+lifeId().slice(0,16)+'.json';
+      const name='Kracked-Bengkel-'+day+'-'+title+'-'+lifeId().slice(0,16)+'.json';
       const handle=await folder.getFileHandle(name,{create:true});
       const writer=await handle.createWritable();
       try{await writer.write(file);await writer.close()}
@@ -182,7 +182,7 @@
       const heading=!supported?'Download a copy instead':!record?'Choose a folder once':
         paused?'Reconnect your folder':problem?'Check your backups':'Daily backups are on';
       const description=!supported?'This browser can’t save to a folder automatically. Try desktop Chrome or Edge, or use the manual guide.':
-        !record?'Bengkel saves a dated file for each personal workspace, including future ones. Examples are skipped.':
+        !record?'Kracked Bengkel saves a dated file for each personal workspace, including future ones. Examples are skipped.':
         paused?'Your browser needs permission to write here again.':'All personal workspaces are included. Each changed workspace gets its own file.';
       const status=busy?'Checking your backups…':problem||message;
       const stamp=record?.last?new Date(record.last).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'';
@@ -191,7 +191,7 @@
         '<div><h3>'+heading+'</h3><p>'+description+'</p></div></div>'+
         (record?'<div class="daily-folder">'+icon('drawer')+'<div><strong>'+esc(record.folder.name)+'</strong>'+
           '<small>'+(stamp?'Last verified copy · '+esc(stamp):'No verified copies yet')+'</small></div></div>':'')+
-        (supported?'<div class="daily-detail">'+icon('clock')+'<p>'+(record?'Bengkel backs up changes once a day.':'The first backup starts right away. After that, Bengkel backs up changes once a day.')+' If Bengkel is closed, it catches up next time you open it.</p></div>'+
+        (supported?'<div class="daily-detail">'+icon('clock')+'<p>'+(record?'Kracked Bengkel backs up changes once a day.':'The first backup starts right away. After that, Kracked Bengkel backs up changes once a day.')+' If Kracked Bengkel is closed, it catches up next time you open it.</p></div>'+
           '<div class="daily-detail">'+icon('lock')+'<p>'+(record?
             'Files are unencrypted. Turning backups off leaves earlier copies in place.':
             'Choose a private folder outside cloud sync. Files are unencrypted and may include notes, customer records and chats.')+'</p></div>'+

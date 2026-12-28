@@ -13,9 +13,9 @@ const read = name => fs.readFileSync(path.join(dist, name), 'utf8');
 test('the downloadable workshop is the same standalone document served by the site', () => {
   const html = read('workshop/index.html');
   assert.equal(html, fs.readFileSync(path.join(root, 'Bengkel.html'), 'utf8'));
-  assert.match(html, /<title>Bengkel · Command centre<\/title>/);
+  assert.match(html, /<title>Kracked Bengkel · Command centre<\/title>/);
   assert.match(html, /data-rail-action/);
-  assert.match(read('index.html'), /href="\/workshop\/index.html" download="Bengkel.html"/);
+  assert.match(read('index.html'), /href="\/workshop\/index.html" download="Kracked-Bengkel.html"/);
 });
 
 test('local dependencies exist and stay inside the static site', () => {
@@ -52,7 +52,7 @@ test('each starter includes an illustration and a valid kit', () => {
 
 test('the public homepage links to the OS source and the separate planner', () => {
   const html = read('index.html');
-  assert.match(html, /href="https:\/\/github.com\/enonforetsam\/bengkel"/);
+  assert.match(html, /href="https:\/\/github.com\/Krackeddevs-Org\/kracked-bengkel"/);
   assert.match(html, /href="https:\/\/github.com\/enonforetsam\/bengkel-browser"/);
   assert.doesNotMatch(html, /(?:src|href)="\/app\//);
 });

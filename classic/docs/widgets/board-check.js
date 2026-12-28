@@ -1,5 +1,5 @@
 // Checks the Infinity Board before anything moves or saves. Written for Kracked
-// Bengkel in plain JavaScript, so the board needs no compiled engine.
+// Kracked Bengkel in plain JavaScript, so the board needs no compiled engine.
 // It returns the exact geometry it checked, in the order it was asked for.
 const boardCheck=(()=>{
   const most=160, reach=1000000, last=2147483647;

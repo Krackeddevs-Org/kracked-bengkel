@@ -161,7 +161,7 @@ const dbDisk=(()=>{
       offset+=part.rows.length;
       progress(offset,count);
     }while(offset<count);
-    lifeDownload('Bengkel-records.csv',new Blob(file,{type:'text/csv;charset=utf-8'}));
+    lifeDownload('Kracked-Bengkel-records.csv',new Blob(file,{type:'text/csv;charset=utf-8'}));
   }
   return {size,validate,read,loaded,scan,begin,stage,idle,write,replace,change,csv};
 })();

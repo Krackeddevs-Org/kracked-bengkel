@@ -51,7 +51,9 @@
 #bk-centre .entry .symbol{width:18px;height:18px;stroke-width:1.75;color:var(--sub)}
 #bk-centre .entry[aria-pressed=true] .symbol{color:var(--primary)}
 #bk-centre .persona{border-radius:var(--sm);min-height:var(--hit);background:var(--paper)}
-#bk-centre .brand{letter-spacing:-.065em}
+#bk-centre .brand{letter-spacing:-.065em;white-space:nowrap}
+#bk-centre #rail>.brand{font-size:21px;gap:8px}
+#bk-centre #rail>.brand img{width:26px;height:26px}
 #bk-centre .local{padding-block:var(--s4)}
 #cc-topright :is(.life-ask,.top-map,.profile-link){font-weight:560;color:var(--sub)}
 #cc-topright :is(.life-ask,.top-map,.profile-link):hover{color:var(--ink);background:var(--page)}

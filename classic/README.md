@@ -1,7 +1,7 @@
-<h1 align="center"><img src="docs/banner.png" alt="Bengkel. Your workspace in one HTML file." width="100%"></h1>
+<h1 align="center"><img src="docs/banner.png" alt="Kracked Bengkel. Your workspace in one HTML file." width="100%"></h1>
 
 <p align="center">
-  <strong><a href="https://github.com/enonforetsam/bengkel/raw/refs/heads/main/Bengkel.html">Download HTML</a></strong> ·
+  <strong><a href="https://github.com/Krackeddevs-Org/kracked-bengkel/raw/refs/heads/main/classic/Bengkel.html">Download HTML</a></strong> ·
   <a href="docs/workshop-guide.md">Guide</a> ·
   <a href="docs/setup.md">Setup</a>
 </p>
@@ -22,4 +22,4 @@ Choose **Edit layout** to resize a widget. Your browser saves changes locally. B
 
 ---
 
-[Source ZIP](https://github.com/enonforetsam/bengkel/archive/refs/heads/main.zip) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Classic planner](https://github.com/enonforetsam/bengkel-browser)
+[About this project](../README.md) · [Contributing](../CONTRIBUTING.md) · [Licence](../LICENSE) · [Third-party notices](../THIRD-PARTY-NOTICES.md)

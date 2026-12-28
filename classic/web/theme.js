@@ -1,4 +1,4 @@
-// Runs before paint. Only display preferences are shared between Bengkel pages.
+// Runs before paint. Only display preferences are shared between Kracked Bengkel pages.
 'use strict';
 (() => {
   const root=document.documentElement;
@@ -240,7 +240,7 @@
     for(const btn of all('[data-use]'))btn.setAttribute('aria-pressed',String(themes[btn.dataset.use]===selected));
     $('.bt-state').textContent=temporary?'Storage unavailable. Changes apply to this page only.':
       selected?'Your theme sets its own colours. Choose a preset to switch back.':
-      preset?'Build your own to edit these colours, fonts and outlines.':'Changes apply across Bengkel in this browser.';
+      preset?'Build your own to edit these colours, fonts and outlines.':'Changes apply across Kracked Bengkel in this browser.';
   }
   function header(title,action=''){
     return '<div class="bt-head"><i class="bt-live-mark" aria-hidden="true"></i><h2 id="bt-title">'+title+'</h2>'+action+
@@ -402,7 +402,7 @@
     let sample;
     try{sample=validate(draft)}catch{sample=copySource()}
     return [
-      'Design a Bengkel interface theme. '+(idea||'Create a fresh variation of the current design.'),
+      'Design a Kracked Bengkel interface theme. '+(idea||'Create a fresh variation of the current design.'),
       'Return one JSON object only. Here is the starting design and the required format.',
       JSON.stringify(sample),
       'Use a distinct name of 1–32 characters. Use #RRGGBB for surface, ink (text), accent (actions) and line (outlines).',
