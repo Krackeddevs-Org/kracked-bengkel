@@ -1,0 +1,73 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "bengkel-app"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Krackeddevs-Org/kracked-bengkel"
+publish = false
+description = "Kracked Bengkel, drawn by Rune"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "picture"
+required-features = ["picture"]
+
+[features]
+# Draws a screen to a picture without a browser: see README.md.
+picture = ["rune/dx12-backend", "rune/metal-backend", "rune/tooling"]
+
+[dependencies]
+bengkel-kit = { path = "../crates/kit-kd" }
+bengkel-model = { path = "../crates/model" }
+rune-kit = { path = "../../rune/crates/rune-kit", default-features = false, features = ["menu"] }
+# Rune is pinned to one commit (see README.md). `default-features = false` also leaves out `jspi`,
+# which would shut out Safari before 27 and Chrome before 137.
+rune = { path = "../../rune/crates/rune", default-features = false, features = [
+    "a11y-tree",
+    "cpu-boot",
+    "embedded-sans",
+    "partial-damage",
+    "retained-paint",
+    "text-edit",
+    "web-browser",
+    "woff2",
+] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+# The parts of Rune that run on every frame are built for speed; `--size` builds the rest small.
+[profile.release]
+strip = false
+
+[profile.release.package.rune-host]
+opt-level = 3
+
+[profile.release.package.rune-layout]
+opt-level = 3
+
+[profile.release.package.rune-motion]
+opt-level = 3
+
+[profile.release.package.rune-paint]
+opt-level = 3
+
+[profile.release.package.rune-render-core]
+opt-level = 3
+
+[profile.release.package.rune-runtime]
+opt-level = 3
+
+[profile.release.package.rune-runtime-paint]
+opt-level = 3
+
+[profile.release.package.rune-text-raster]
+opt-level = 3
+
+[profile.release.package.rune-window]
+opt-level = 3

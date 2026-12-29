@@ -1,0 +1,13 @@
+[package]
+name = "bengkel-kit"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Krackeddevs-Org/kracked-bengkel"
+publish = false
+description = "KrackedDevs' colours, type, icons and controls, for Rune"
+
+[dependencies]
+# The same Rune as the app: see ../../app/README.md.
+rune = { path = "../../../rune/crates/rune", default-features = false }
+rune-kit = { path = "../../../rune/crates/rune-kit", default-features = false, features = ["menu"] }

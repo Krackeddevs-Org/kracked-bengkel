@@ -28,12 +28,14 @@ Your work stays in your browser on your device. Before you change browser or cle
 | --- | --- |
 | [classic/](classic) | The app you can use today, in plain JavaScript. Start with the [user guide](classic/docs/workshop-guide.md). |
 | [crates/records/](crates/records) | The database engine, in Rust. The app runs it as WebAssembly. |
+| [app/](app) | The new app, being built in Rust. So far: one board with cards, notes and task lists. |
+| [crates/model/](crates/model), [crates/kit-kd/](crates/kit-kd) | What the new app is made of: boards and saving, and our look. |
 | [experiments/rune-board/](experiments/rune-board) | A test of the new interface: one board, built with Rune, and what we measured. |
 | [skills/kracked-bengkel/](skills/kracked-bengkel/SKILL.md) | A short guide for working on the app, for people and AI tools. |
 
 ## What comes next
 
-We are going to rebuild the app in Rust, with an interface made in [Rune](https://github.com/anomalyco/rune). Rune is still experimental, so we [tested it on one board first](experiments/rune-board). It moves smoothly on a mid-range Android phone. The first visit is a bigger download than today, and it needs a browser with WebGPU. The rebuild itself has not started. The app in `classic/` stays here and keeps working until the new one can do the same things.
+We are rebuilding the app in Rust, with an interface made in [Rune](https://github.com/anomalyco/rune). Rune is still experimental, so we [tested it on one board first](experiments/rune-board). It moves smoothly on a mid-range Android phone. The first visit is a bigger download than today, and it needs a browser with WebGPU. The first piece is in [app/](app): a board with cards, notes and task lists, saved on your device. Next are saving to an account, pages and databases, and opening your backups. The app in `classic/` stays here and keeps working until the new one can do the same things.
 
 ## What is different from Bengkel
 
