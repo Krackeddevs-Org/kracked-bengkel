@@ -14,7 +14,7 @@ The app in `classic/` and the database engine in `crates/records/` started as [B
 | [Phosphor Icons](https://github.com/phosphor-icons/core), copyright 2023 Phosphor Icons | [system.js](classic/docs/widgets/system.js) | MIT | At the top of the file |
 | [Lucide](https://lucide.dev/) 0.468.0, copyright Cole Bemis 2013-2022 and Lucide Contributors 2022 | [index.html](classic/site/index.html) | ISC | Beside the icons |
 | [liquidGL](https://liquidgl.naughtyduk.com), copyright NaughtyDuk | [liquidGL.js](classic/site/vendor/liquidGL/liquidGL.js) | MIT | [LICENSE](classic/site/vendor/liquidGL/LICENSE) |
-| Space Grotesk, copyright 2020 The Space Grotesk Project Authors | [web/fonts](classic/web/fonts) | SIL OFL 1.1 | [OFL-space-grotesk.txt](classic/web/fonts/OFL-space-grotesk.txt) |
+| Space Grotesk, copyright 2020 The Space Grotesk Project Authors | [web/fonts](classic/web/fonts) and [the Rune test](experiments/rune-board/fonts) | SIL OFL 1.1 | [OFL-space-grotesk.txt](classic/web/fonts/OFL-space-grotesk.txt) |
 | Plus Jakarta Sans, copyright 2020 The Plus Jakarta Sans Project Authors | [web/fonts](classic/web/fonts) | SIL OFL 1.1 | [OFL-plus-jakarta-sans.txt](classic/web/fonts/OFL-plus-jakarta-sans.txt) |
 | JetBrains Mono, copyright 2020 The JetBrains Mono Project Authors | [web/fonts](classic/web/fonts) | SIL OFL 1.1 | [OFL-jetbrains-mono.txt](classic/web/fonts/OFL-jetbrains-mono.txt) |
 
