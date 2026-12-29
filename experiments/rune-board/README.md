@@ -72,7 +72,13 @@ question and a short message. Build with `--features kit` to see them.
   off to keep the download small. And a screen reader can hear about a new question up to 0.9 seconds
   after it shows.
 
-Tried on a laptop at laptop and phone size, not yet on a real phone.
+On the POCO F6 every control answers to touch, the keyboard opens and closes when it should, and the
+page never zooms. The board still moves and zooms at 58 to 60 frames a second, the same as without them
+(two runs with, one without). Two things had to be fixed there, both in `src/kit.rs`:
+
+- A picker's list opened above its field when the phone's keyboard left too little room below, then
+  jumped below it while typing, search box and all. A shorter list (132 points) fits below from the start.
+- A finger on the settings panel moved the board behind it. `no_window_drag()` keeps the touch.
 
 ## The pinned Rune
 

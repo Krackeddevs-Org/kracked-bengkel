@@ -125,6 +125,9 @@ pub fn panel(s: &State, k: &Kit, layer: &mut Vec<El>) -> El {
         .empty_message("Nobody by that name")
         .current((!t.owner_id.is_empty()).then_some(t.owner_id.as_str()))
         .animate_filtering(true)
+        // Three rows fit between the field and a phone's keyboard. A taller list opens
+        // above the field, then jumps below it when a search leaves few names.
+        .max_height(132.0)
         .on_choose(|s: &mut State, id, _| s.kit.owner_id = id.into())
         .build(k, layer);
     let more = Menu::new("more")
@@ -150,7 +153,8 @@ pub fn panel(s: &State, k: &Kit, layer: &mut Vec<El>) -> El {
         layer.push(ToastRegion::new().toast(toast).build(k));
     }
     let shadow = rune::Shadow { x: 0.0, y: 8.0, blur: 24.0, spread: -8.0, color: Color::BLACK, inset: false };
-    col().key("kit").role("group").label("Card settings").w(340.0).padding(16.0).gap(16.0)
+    // `no_window_drag` makes the panel keep its touches: without it they move the board behind.
+    col().key("kit").role("group").label("Card settings").no_window_drag().w(340.0).padding(16.0).gap(16.0)
         .radius(RADIUS).fill(panel_2()).border(1.0, line_2()).box_shadow(shadow)
         .child(heading("Card settings"))
         .child(Field::new().label("Name").control(
