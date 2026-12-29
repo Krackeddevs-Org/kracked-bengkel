@@ -35,7 +35,7 @@ We plan to rebuild the app in Rust, with an interface made in Rune. Rune is stil
 
 ## What is different from Bengkel
 
-- **Agent runs** and **Design with AI** are not here. They were only published in compiled form, so nobody could read or change them.
+- **Agent runs** and **Design with AI** are not here. Design with AI relies on a compiled file whose source isn't in the original repo, and the files Agent runs was built from aren't there either.
 - The board now checks for overlaps in [plain JavaScript](classic/docs/widgets/board-check.js) instead of a compiled file.
 - The app never contacts a server or an AI service. **Ask Bengkel** plans with built-in rules on your device.
 
