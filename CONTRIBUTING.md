@@ -28,6 +28,10 @@ Then run `npm run build:workshop` and commit `Bengkel.html` with your change. If
 
 Please keep the saved data as it is. People have backups in the `bengkel.workspace/3`, `bengkel.workspace/4` and `bengkel.kit/1` formats, and the browser storage names start with `bengkel`. The old name stays there on purpose.
 
+## Work on the Rune version, or with an AI tool
+
+[skills/kracked-bengkel/SKILL.md](skills/kracked-bengkel/SKILL.md) is a short guide to both versions of the app: what must never break, how we keep the new one fast on phones, and how to check a change. It is written for people and for AI tools alike.
+
 ## Test
 
 Run these from `classic/`:
@@ -46,7 +50,7 @@ npm run test:gallery
 
 For the database engine, run `cargo test --locked` in `crates/records/`. To put a changed engine into the app, run `build-database.sh` there, then `npm run build:workshop`.
 
-GitHub runs all of this on every pull request.
+GitHub runs all of this on every pull request. It does not build the Rune test yet: run `cargo test` in `experiments/rune-board/` yourself, after its [README](experiments/rune-board/README.md) has you set up.
 
 ## Sign off your commits
 
