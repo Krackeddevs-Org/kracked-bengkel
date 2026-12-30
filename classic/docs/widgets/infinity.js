@@ -313,7 +313,7 @@ const infinityBoard=(()=>{
     }
     const n=v.selected.size;
     ibq('.ib-count').textContent=b.items.length+(b.items.length===1?' item':' items');
-    ibq('.ib-tip').textContent=outline?'Reading order follows this page.':'Drag the background to pan · Drag a grip to move';
+    ibq('.ib-tip').textContent=outline?'Reading order follows this page.':'Scroll to zoom · Hold the right button to pan · Drag a grip to move';
     ibq('.ib-selection').innerHTML=n?cmd('clear',n+' selected ×')+(n>1?cmd('align','Align tops'):''):'';
     ibq('[data-ib=undo]').disabled=ibq('[data-ib=history]').disabled=!b.history.length;
     transform();
@@ -329,16 +329,26 @@ const infinityBoard=(()=>{
     }
     return moves;
   }
+  // How the board moves is chosen in the new board's "Look and controls", and kept in this browser.
+  const chosen=name=>{try{return localStorage.getItem('kracked-bengkel.'+name)}catch{return null}};
+  const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ownMenu='input,textarea,select,a[href],img,[contenteditable]:not([contenteditable=false])';
+  let slid=false;
   function start(e){
     const v=viewport;
-    if(!v||v.outline||gesture||e.button!==0||e.isPrimary===false||!v.stage.contains(e.target))return;
-    const grip=e.target.closest('[data-ib-grip],[data-ib-resize]');
-    if(!grip&&e.target!==v.stage&&!e.target.matches('.ib-pan'))return;
+    if(!v||v.outline||gesture||e.isPrimary===false||!v.stage.contains(e.target))return;
+    slid=false;v.used=e.target.closest('[data-ib-id]');
+    // The right button and the wheel itself move the board, whatever lies under the pointer.
+    const byHand=e.button===1||e.button===2&&chosen('right-button')!=='Menu'&&!e.target.closest(ownMenu);
+    if(e.button!==0&&!byHand)return;
+    const grip=byHand?null:e.target.closest('[data-ib-grip],[data-ib-resize]');
+    if(!byHand&&!grip&&e.target!==v.stage&&!e.target.matches('.ib-pan'))return;
+    v.goal=null;
     const t=grip&&findItem(current(),itemId(grip));
     if(t&&locked(t))return announce('This position is locked.');
     const el=grip||v.stage;
     el.setPointerCapture(e.pointerId);
-    gesture={id:e.pointerId,el,startX:e.clientX,startY:e.clientY,x:v.x,y:v.y,t,resize:grip?.hasAttribute('data-ib-resize')};
+    gesture={id:e.pointerId,byHand,el,startX:e.clientX,startY:e.clientY,x:v.x,y:v.y,t,resize:grip?.hasAttribute('data-ib-resize')};
     v.stage.classList.add('ib-dragging');
     if(grip)grip.focus({preventScroll:true});
     e.preventDefault();
@@ -347,6 +357,10 @@ const infinityBoard=(()=>{
     const g=gesture,v=viewport;
     if(!g||g.id!==e.pointerId)return;
     const dx=(e.clientX-g.startX)/v.z,dy=(e.clientY-g.startY)/v.z;
+    if(g.byHand&&!slid){
+      if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<4)return;
+      slid=true;
+    }
     if(!g.t){
       v.x=at(g.x-dx,-limit,limit);v.y=at(g.y-dy,-limit,limit);transform();return;
     }
@@ -376,9 +390,44 @@ const infinityBoard=(()=>{
   work.addEventListener('pointerdown',start);
   work.addEventListener('pointermove',drag);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])work.addEventListener(type,end);
+  // After a drag the right button opens no menu.
+  work.addEventListener('contextmenu',e=>{if(slid||gesture?.byHand){e.preventDefault();slid=false}});
+  // How many clicks a mouse wheel turned, or 0 for two fingers on a trackpad: browsers only hint at it.
+  function clicks(e){
+    if(e.deltaMode)return -e.deltaY/(e.deltaMode===1?3:1);
+    const by=e.wheelDeltaY;
+    return !e.deltaX&&by&&by%120===0&&by!==-3*e.deltaY?by/120:0;
+  }
+  const scrolls=(el,by)=>el&&(by<0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1);
+  // Every turn moves the goal, and the board runs after it.
+  function chase(now){
+    const v=viewport,goal=v?.goal;
+    if(!goal)return;
+    // Something else moved the board meanwhile.
+    if(goal.from!==v.z){v.goal=null;return}
+    const part=calm()?1:1-Math.exp(-Math.min(50,Math.max(0,now-goal.seen))/65),rest=Math.log(goal.z/v.z);
+    goal.seen=now;
+    if(Math.abs(rest)<.002)v.goal=null;
+    zoom(v.goal?v.z*Math.exp(rest*part):goal.z,goal.x,goal.y);
+    goal.from=v.z;
+    if(v.goal)requestAnimationFrame(chase);
+  }
   work.addEventListener('wheel',e=>{
     const v=viewport;
     if(!v||v.outline||!v.stage.contains(e.target)||gesture)return;
+    const way=chosen('wheel'),turns=clicks(e)||(way==='Mouse'?-e.deltaY/100:0);
+    if(turns&&way!=='Trackpad'&&!e.shiftKey||turns&&(e.ctrlKey||e.metaKey)){
+      // An item that is in use scrolls itself.
+      const box=e.target.closest('.ib-scroller');
+      if(!e.ctrlKey&&!e.metaKey&&v.used&&v.used===box?.closest('[data-ib-id]')&&scrolls(box,e.deltaY))return;
+      e.preventDefault();
+      const r=v.stage.getBoundingClientRect(),running=v.goal;
+      v.goal={z:at((running?.z||v.z)*1.2**turns,.08,2),x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2,
+        from:v.z,seen:running?.seen??performance.now()};
+      if(!running)requestAnimationFrame(chase);
+      return;
+    }
+    v.goal=null;
     if(e.ctrlKey||e.metaKey){
       e.preventDefault();
       const r=v.stage.getBoundingClientRect();
