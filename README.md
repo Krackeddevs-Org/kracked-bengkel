@@ -28,14 +28,24 @@ Your work stays in your browser on your device. Before you change browser or cle
 | --- | --- |
 | [classic/](classic) | The app you can use today, in plain JavaScript. Start with the [user guide](classic/docs/workshop-guide.md). |
 | [crates/records/](crates/records) | The database engine, in Rust. The app runs it as WebAssembly. |
-| [app/](app) | The new app, being built in Rust. So far: one board with cards, notes and task lists. |
+| [app/](app) | The new app, being built in Rust: an endless board with drawing, pictures and widgets, pages and databases beside it, and seven looks. |
 | [crates/model/](crates/model), [crates/kit-kd/](crates/kit-kd) | What the new app is made of: boards and saving, and our look. |
 | [experiments/rune-board/](experiments/rune-board) | A test of the new interface: one board, built with Rune, and what we measured. |
 | [skills/kracked-bengkel/](skills/kracked-bengkel/SKILL.md) | A short guide for working on the app, for people and AI tools. |
 
 ## What comes next
 
-We are rebuilding the app in Rust, with an interface made in [Rune](https://github.com/anomalyco/rune). Rune is still experimental, so we [tested it on one board first](experiments/rune-board). It moves smoothly on a mid-range Android phone. The first visit is a bigger download than today, and it needs a browser with WebGPU. The first piece is in [app/](app): a board with cards, notes and task lists, saved on your device. Next are saving to an account, pages and databases, and opening your backups. The app in `classic/` stays here and keeps working until the new one can do the same things.
+We are rebuilding the app in Rust, with an interface made in [Rune](https://github.com/anomalyco/rune). Rune is still experimental, so we [tested it on one board first](experiments/rune-board). It moves smoothly on a mid-range Android phone. The first visit is a bigger download than today, and it needs a browser with WebGPU. You can build it yourself from [app/](app), and it can already do most of what you need for daily work:
+
+- **An endless board** with cards, notes, task lists, text, shapes, arrows, frames, a pen, pictures and files. The wheel zooms, the right button moves the board, and you can change both.
+- **Pages and databases** beside it, with links, a graph, and four views: table, board, calendar and list.
+- **Six widgets and four starter packs**, and frames you can present in full screen.
+- **Seven looks,** from a green cutting mat to a floor of clay tiles.
+- **Backups from the app in `classic/`** open in it.
+
+![The new board: a frame with a card, shapes joined by arrows, and lines drawn by hand](app/docs/board.webp)
+
+Everything stays in your browser. There is no account and no server in this repository. The app in `classic/` stays here and keeps working until the new one can do the same things.
 
 ## What is different from Bengkel
 

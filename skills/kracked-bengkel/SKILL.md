@@ -10,14 +10,14 @@ There are two versions of the app in this repository. Find out which one your ch
 | | Where | State |
 |---|---|---|
 | **Today's app** | `classic/`, plain JavaScript | What people use. Fix bugs and add features here. |
-| **Database engine** | `crates/records/`, Rust | Used by today's app, and later by the new one. |
-| **The new app** | `app/`, `crates/model/`, `crates/kit-kd/`, Rust and Rune | Being built. So far: one board with cards, notes and task lists. |
+| **Database engine** | `crates/records/`, Rust | Used by today's app only. The new app's databases are in `crates/model/src/table.rs`. |
+| **The new app** | `app/`, `crates/model/`, `crates/kit-kd/`, Rust and Rune | Being built. So far: the board, pages, databases, the graph, six widgets, four starter packs, drawing, pictures and files, saved in the browser. |
 | **The Rune test** | `experiments/rune-board/`, Rust | The board we measured before starting. Leave it as it is. |
 
 ## Always
 
 - **Never lose someone's work.** The saved formats (`bengkel.workspace/3`, `bengkel.workspace/4`,
-  `bengkel.kit/1`, and `kracked-bengkel.board/1` in the new app) and the browser storage names keep
+  `bengkel.kit/1`, and `kracked-bengkel.board/1` to `/5` in the new app) and the browser storage names keep
   their names. Old files must keep opening.
 - **The app contacts nobody.** No analytics, no fonts or scripts from other sites, no AI service. If a
   feature needs a server, open an issue first.
@@ -52,7 +52,19 @@ steps and a table of what is in which file.
 - **Colours, type, icons and controls:** `crates/kit-kd`.
 - **What the app does:** `app/src/state.rs`. Everything that changes the board goes through `Board`, or it
   can't be undone, and through `State::changed`, or it isn't saved.
-- **What it looks like:** `app/src/things.rs` for what lies on the board, `app/src/view.rs` for the rest.
+- **Where someone is:** `app/src/places.rs`. A new place needs an address there, or Back and reload lose it.
+- **A widget:** what it keeps in `crates/model/src/widget.rs` (and how two devices' changes join in `merge.rs`),
+  what happens in `app/src/widgets.rs`, what it looks like in `widget_view.rs`. One that moves by itself, like the
+  timer, moves `Live` values and lays nothing out again.
+- **A starter pack:** `crates/model/src/packs.rs`. It only adds, and its databases come empty.
+- **Something drawn:** what it keeps in `crates/model/src/drawn.rs`, the tools in `app/src/draw.rs`, what it looks like
+  in `drawn.rs`. Its colour is an `Ink`, never a colour value: every look has its own. Lines are found by how close the
+  pointer is (`line_at`), so their rectangle must not take presses from what lies under it.
+- **Pictures and files:** the board keeps only their names (`crates/model/src/files.rs`), `app/web/files.js` what is in
+  them. A file is on the device before the board shows it, and nothing is ever opened that isn't a picture.
+- **What it looks like:** `app/src/things.rs` for what lies on the board, `pages.rs`, `table_view.rs`, `side.rs`,
+  `graph.rs` and `list.rs` for the places, `app/src/view.rs` for the bars and where everything goes.
+- **A bar that comes or goes over the board:** count it in `State::cover`, or new things are shown under it.
 
 A change to what is saved needs a new test in `crates/model/src/file.rs` that opens a board from before it.
 
@@ -83,9 +95,17 @@ These are the things that got us there, each measured:
   `position_in_set`.
 - **Movement never rebuilds the view.** Pan and zoom are `Live` values. Handlers that only move them end
   with `tx.live_only()`. When other cards must appear, use `tx.instant()`.
+- **What scrolling and the right button do is each person's choice,** kept in the browser (`app/src/hands.rs`); the
+  graph of pages follows it too. Taking a moment to get somewhere belongs to `Camera` (`go`, `turn`, `travel`), never to
+  a spring of your own.
+- **What is being drawn or pulled is one `LiveShape`** (`Draw::live`), drawn again for each movement without touching the
+  view. Only when the hand lets go does it become a thing on the board. An element that is being dragged has to stay in
+  the view until then, or the drag ends: make it invisible instead.
 - **Less detail when far away.** Below about 60% zoom, soft lines replace small text; below about 40%,
   cards are plain blocks. Text is redrawn at every new size, so it is the most expensive thing to zoom.
 - **Wrap what rarely changes in `memo`,** with a version that covers everything it shows.
+- **Long lists draw only the rows near the screen** (`virtual_rows`), and what they show is worked out once per
+  change (`Look` in `app/src/places.rs`), never while drawing.
 - **Never judge speed from a build made only with `--size`.** It slows the parts that run on every frame.
   `Cargo.toml` builds those for speed (`opt-level = 3`) and the rest small. A new Rune crate that works
   on every frame belongs in that list.
@@ -95,7 +115,7 @@ These are the things that got us there, each measured:
 
 ### Keep the download small
 
-The program is about 5.2 MB compressed, which is already a lot. Say in your pull request what a change
+The program is about 6.2 MB compressed, which is already a lot. Say what a change
 adds. Leave Rune's default features off and switch on only what you use. Keep `jspi` off: it shuts out
 iPhones before iOS 27.
 
@@ -109,8 +129,14 @@ iPhones before iOS 27.
 
 ### Look and feel
 
-KrackedDevs' dark look. Colours, type and springs live in `crates/kit-kd/src/theme.rs`; use those names, not new
-numbers.
+Seven looks to choose from: Workbench (the first), Paper, Kopitiam, Blueprint, Lamp, Glass and Kracked. Check a
+change in all of them. Colours, type and springs live in `crates/kit-kd/src/theme.rs`, a column for each look (Workbench
+and Kopitiam have a second one, for the dark bars around the board); use those names, not new numbers. `green()` is what
+matters most in a look and isn't always green: use `leaf()` where green means something. Surfaces, edges, shadows and
+floating panels come from `face`, `rim`, `lift`, `over`, `soft` and `chip_fill` in `crates/kit-kd/src/lib.rs`.
+
+The grounds are drawn on the graphics chip in `app/src/ground.rs`, one small program for each look. A new one must also
+draw the patterns people can choose (`patterned`), stay calm when zoomed out, and be added to `app/web/index.html`.
 
 - Space Grotesk for headings, Inter for everything else.
 - Controls are at least 44 points tall. Hover, press and focus all show, and move with a spring.
@@ -131,6 +157,10 @@ menus, dialogs, tabs, tables and more, with the keyboard and screen reader work 
 - Keep `default-features = false`, and add only the parts you use.
 - On a phone the keyboard takes away more than a third of the page. A picker's list has to fit in what is
   left (`max_height`), or it changes sides while people type.
+- A browser shows its own menu in a text field only when nothing around the field drags with the right button, so what
+  is being written in must not lie inside something that does (`view.rs`, `bare`).
+- Menus under the right button are in `app/src/menus.rs`. Give a thing a long press too (`menus::held`): Safari on an
+  iPhone never says that a finger rests.
 - Give a panel that floats over the board `no_window_drag()`, or a finger on it moves the board.
 - Draw your own only when rune-kit has nothing that fits, such as the board and its cards.
 

@@ -50,7 +50,7 @@ npm run test:gallery
 
 For the database engine, run `cargo test --locked` in `crates/records/`. To put a changed engine into the app, run `build-database.sh` there, then `npm run build:workshop`.
 
-For the new app's boards, undo and saving, run `cargo test --locked` in `crates/model/`.
+For the new app's boards, pages, databases, undo and saving, run `cargo test --locked` in `crates/model/`.
 
 GitHub runs all of this on every pull request. It does not build the new app itself yet: run `cargo test --lib` in `app/` yourself, after its [README](app/README.md) has you set up.
 
