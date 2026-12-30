@@ -10,9 +10,9 @@ pub fn starter() -> Desk {
     let mut note = Item::note(ids.next(), [0.0, 0.0]);
     note.set_title("Welcome to your board");
     note.set_text(
-        "Put anything anywhere. Drag to move around. Pinch to zoom, or hold Ctrl and scroll.\n\n\
+        "Put anything anywhere. Scroll or pinch to zoom. Hold the right mouse button to move around, or use one finger.\n\n\
          Press something once to pick it up, and once more to write in it.\n\n\
-         It all stays on this device, saved as you go.",
+         It’s all saved as you go.",
     );
     let mut list = Item::list(ids.next(), [368.0, 0.0]);
     list.set_title("Try these");
@@ -27,5 +27,5 @@ pub fn starter() -> Desk {
     };
     let week = card([736.0, 0.0], "Plan the week", "What has to be done by Friday?", "To do");
     let idea = card([736.0, 164.0], "A new idea", "Write it down before it’s gone.", "Idea");
-    Desk { items: [note, list, week, idea].map(Rc::new).into() }
+    Desk { items: [note, list, week, idea].map(Rc::new).into(), ..Desk::default() }
 }

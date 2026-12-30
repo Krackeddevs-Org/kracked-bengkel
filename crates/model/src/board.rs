@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::{Clash, Desk, Id, Ids, Item, merge};
+use crate::{Clash, Desk, End, Id, Ids, Item, Page, Record, Table, What, merge};
 
 /// How many steps can be undone.
 const STEPS: usize = 200;
@@ -16,6 +16,14 @@ pub enum Topic {
     Task(Id),
     Place(Id),
     Size(Id),
+    /// A record's field.
+    Cell(Id, Id),
+    /// One of the smaller fields of a widget.
+    Part(Id, u8),
+    /// Several things at once: what happens to them together.
+    Many,
+    /// What one sweep of the eraser takes away.
+    Wipe,
 }
 
 struct Step {
@@ -74,6 +82,32 @@ impl Board {
         })
     }
 
+    pub fn update_page(&mut self, id: Id, topic: Option<Topic>, f: impl FnOnce(&mut Page)) -> bool {
+        self.change(topic, |desk, _| {
+            if let Some(page) = desk.pages.iter_mut().find(|p| p.id == id) {
+                f(Rc::make_mut(page));
+            }
+        })
+    }
+
+    pub fn update_table(&mut self, id: Id, topic: Option<Topic>, f: impl FnOnce(&mut Table, &mut Ids)) -> bool {
+        self.change(topic, |desk, ids| {
+            if let Some(table) = desk.tables.iter_mut().find(|t| t.id == id) {
+                let table = Rc::make_mut(table);
+                f(table, ids);
+                table.tidy();
+            }
+        })
+    }
+
+    pub fn update_record(&mut self, table: Id, id: Id, topic: Option<Topic>, f: impl FnOnce(&mut Record)) -> bool {
+        self.update_table(table, topic, |table, _| {
+            if let Some(record) = table.records.iter_mut().find(|r| r.id == id) {
+                f(Rc::make_mut(record));
+            }
+        })
+    }
+
     pub fn add(&mut self, make: impl FnOnce(Id) -> Item) -> Id {
         let id = self.ids.next();
         self.change(None, |desk, _| {
@@ -87,16 +121,92 @@ impl Board {
     /// A second one in the closest free place.
     pub fn copy(&mut self, id: Id) -> Option<Id> {
         let mut item = Item::clone(self.get(id)?);
-        for task in item.tasks_mut().into_iter().flatten() {
-            task.id = self.ids.next();
-        }
+        item.line_ids().into_iter().for_each(|line| *line = self.ids.next());
         let [x, y, w, h] = item.rect();
         item.at = self.desk.free_place(item.size, [x + w / 2.0, y + h / 2.0]);
         Some(self.add(|id| Item { id, ..item }))
     }
 
     pub fn remove(&mut self, id: Id) -> bool {
-        self.change(None, |desk, _| desk.items.retain(|i| i.id != id))
+        self.remove_all(&[id], None)
+    }
+
+    /// Arrows that led to them stay, with loose ends.
+    pub fn remove_all(&mut self, ids: &[Id], topic: Option<Topic>) -> bool {
+        self.change(topic, |desk, _| {
+            desk.loosen(ids);
+            desk.items.retain(|i| !ids.contains(&i.id));
+        })
+    }
+
+    pub fn update_all(&mut self, ids: &[Id], topic: Option<Topic>, f: impl Fn(&mut Item)) -> bool {
+        self.change(topic, |desk, _| {
+            for item in desk.items.iter_mut().filter(|i| ids.contains(&i.id)) {
+                let item = Rc::make_mut(item);
+                f(item);
+                item.tidy();
+            }
+        })
+    }
+
+    /// Moves them together, and puts them on top of the pile in the order they had.
+    pub fn shift(&mut self, ids: &[Id], by: [f32; 2], topic: Option<Topic>) -> bool {
+        if by == [0.0; 2] {
+            return false;
+        }
+        self.change(topic, |desk, _| {
+            for item in desk.items.iter_mut().filter(|i| ids.contains(&i.id)) {
+                let item = Rc::make_mut(item);
+                item.shift(by);
+                item.tidy();
+            }
+            pile(desk, ids, true);
+        })
+    }
+
+    /// Moves each of these by its own way, in one step and without changing what lies on what.
+    pub fn shift_each(&mut self, all: &[(Id, [f32; 2])]) -> bool {
+        self.change(None, |desk, _| {
+            for item in &mut desk.items {
+                let Some((_, by)) = all.iter().find(|(id, _)| *id == item.id) else { continue };
+                let item = Rc::make_mut(item);
+                item.shift(*by);
+                item.tidy();
+            }
+        })
+    }
+
+    /// On top of everything else, or beneath it.
+    pub fn pile(&mut self, ids: &[Id], top: bool) -> bool {
+        self.change(None, |desk, _| pile(desk, ids, top))
+    }
+
+    /// The same again, a little to the side. Arrows between them join the copies.
+    pub fn copy_all(&mut self, ids: &[Id], aside: [f32; 2]) -> Vec<Id> {
+        let names: Vec<(Id, Id)> = self.desk.items.iter().filter(|i| ids.contains(&i.id)).map(|i| i.id)
+            .map(|id| (id, self.ids.next())).collect();
+        let copy = |id: Id| names.iter().find(|(old, _)| *old == id).map(|(_, new)| *new);
+        self.change(None, |desk, ids| {
+            let mut more: Vec<Item> = Vec::new();
+            for item in &desk.items {
+                let Some(id) = copy(item.id) else { continue };
+                let mut new = Item { id, ..Item::clone(item) };
+                new.line_ids().into_iter().for_each(|line| *line = ids.next());
+                if let (Some(line), What::Arrow { from, to, .. }) = (desk.arrow(item), &mut new.what) {
+                    for (end, at) in [(from, line[0]), (to, line[line.len() - 1])] {
+                        *end = match end.on.and_then(copy) {
+                            Some(on) => End { on: Some(on), ..*end },
+                            None => End::loose(at),
+                        };
+                    }
+                }
+                new.shift(aside);
+                new.tidy();
+                more.push(new);
+            }
+            desk.items.extend(more.into_iter().map(Rc::new));
+        });
+        names.into_iter().map(|(_, new)| new).collect()
     }
 
     /// Moves it, and puts it on top of the pile.
@@ -145,6 +255,17 @@ impl Board {
     pub fn take(&mut self, desk: Desk) {
         self.desk = desk;
         self.settle();
+    }
+}
+
+fn pile(desk: &mut Desk, ids: &[Id], top: bool) {
+    let (mut these, mut rest): (Vec<_>, Vec<_>) = std::mem::take(&mut desk.items).into_iter().partition(|i| ids.contains(&i.id));
+    if top {
+        rest.append(&mut these);
+        desk.items = rest;
+    } else {
+        these.append(&mut rest);
+        desk.items = these;
     }
 }
 
@@ -238,5 +359,51 @@ mod tests {
         }
         while b.undo() {}
         assert_eq!(b.desk().items.len(), 50);
+    }
+
+    /// Two cards, an arrow between them, and a frame around the first.
+    fn drawn() -> (Board, [Id; 4]) {
+        let mut b = board();
+        let one = b.add(|id| Item::card(id, [0.0; 2]));
+        let two = b.add(|id| Item::card(id, [900.0, 0.0]));
+        let arrow = b.add(|id| Item::arrow(id, End::fixed(one, [0.0; 2]), End::fixed(two, [0.0; 2])));
+        let frame = b.add(|id| Item { size: [400.0, 300.0], ..Item::frame(id, [-20.0; 2]) });
+        (b, [one, two, arrow, frame])
+    }
+
+    #[test]
+    fn several_things_move_go_and_come_back_together() {
+        let (mut b, [one, two, arrow, frame]) = drawn();
+        let within = b.desk().within(b.get(frame).unwrap());
+        assert_eq!(within, [one]);
+        assert!(b.shift(&[one, frame], [50.0, 7.0], None));
+        assert_eq!((b.get(one).unwrap().at, b.get(two).unwrap().at), ([50.0, 7.0], [900.0, 0.0]));
+        let line = b.desk().arrow(b.get(arrow).unwrap()).unwrap();
+        assert_eq!(line[0], [50.0 + 240.0 + 6.0, 7.0 + 68.0]);
+        assert_eq!(b.desk().items.iter().map(|i| i.id).collect::<Vec<_>>(), [two, arrow, one, frame]);
+        assert!(b.pile(&[frame], false));
+        assert_eq!(b.desk().items[0].id, frame);
+        let before = b.desk().clone();
+        assert!(b.remove_all(&[one, frame], None));
+        assert_eq!(b.desk().arrow(b.get(arrow).unwrap()).unwrap()[0], line[0]);
+        assert!(b.undo());
+        assert_eq!(b.desk().arrow(b.get(arrow).unwrap()).unwrap(), before.arrow(b.get(arrow).unwrap()).unwrap());
+        assert!(!b.shift(&[one], [0.0; 2], None));
+    }
+
+    #[test]
+    fn copies_of_several_things_keep_the_arrows_between_them() {
+        let (mut b, [one, two, arrow, _]) = drawn();
+        let copies = b.copy_all(&[one, two, arrow], [28.0; 2]);
+        assert_eq!((copies.len(), b.desk().items.len()), (3, 7));
+        let What::Arrow { from, to, .. } = &b.get(copies[2]).unwrap().what else { panic!() };
+        assert_eq!((from.on, to.on), (Some(copies[0]), Some(copies[1])));
+        // An arrow alone would lie exactly on the first.
+        let alone = b.copy_all(&[arrow], [28.0; 2])[0];
+        let What::Arrow { from, to, .. } = &b.get(alone).unwrap().what else { panic!() };
+        assert!(from.on.is_none() && to.on.is_none());
+        assert_eq!(from.at, [246 + 28, 68 + 28]);
+        assert!(b.undo() && b.undo());
+        assert_eq!(b.desk().items.len(), 4);
     }
 }

@@ -38,6 +38,8 @@ impl Detail {
 #[derive(Debug, Default)]
 pub struct Scene {
     pub detail: Detail,
+    /// Everything can be read, from however far away: on a screen that is shown to others.
+    pub whole: bool,
     /// The part of the board, in board points, whose cards are there when not all are.
     ready: Rect,
 }
@@ -46,7 +48,7 @@ impl Scene {
     /// Follows the camera; true when the cards have to be laid out again.
     pub fn follow(&mut self, camera: &Camera) -> bool {
         let (zoom, [px, py], [vw, vh]) = (camera.zoom.get(), camera.pan.get(), camera.view());
-        let detail = Detail::at(zoom, self.detail);
+        let detail = if self.whole { Detail::Full } else { Detail::at(zoom, self.detail) };
         let changed = detail != self.detail;
         self.detail = detail;
         if detail == Detail::Blocks {

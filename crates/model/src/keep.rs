@@ -7,7 +7,7 @@ use crate::{Clash, Desk, Id, Ids, Unreadable, merge};
 /// Where the board is kept, in the browser's storage for this address.
 pub const SHELF: &str = "kracked-bengkel.board";
 /// The board as it was when it was last opened, in case the newest can't be read.
-const EARLIER: &str = "kracked-bengkel.board.earlier";
+pub(crate) const EARLIER: &str = "kracked-bengkel.board.earlier";
 const ASIDE: &str = "kracked-bengkel.board.unreadable";
 /// How many saves back two windows can still tell what they had in common.
 const SAVES: usize = 32;
@@ -58,7 +58,9 @@ pub struct Keeper<S> {
 impl<S: Shelf> Keeper<S> {
     /// `starter` is what a first visit shows. It counts as saved: nobody wrote it.
     pub fn open(shelf: S, starter: &Desk) -> (Self, Opened) {
-        let mut k = Keeper { shelf, base: Desk::default(), seen: None, saves: Vec::new(), known: Vec::new() };
+        let mut k = Keeper {
+            shelf, base: Desk::default(), seen: None, saves: Vec::new(), known: Vec::new(),
+        };
         let opened = k.read_shelf();
         if k.saves.is_empty() && !matches!(opened, Opened::Board(_) | Opened::Earlier(_)) {
             k.grew_from(starter, &[START]);
@@ -240,7 +242,7 @@ mod tests {
 
     /// Both windows of a first visit begin with the same things.
     fn starter() -> Desk {
-        Desk { items: vec![Rc::new(Item::note(Ids::new(0).next(), [0.0; 2]))] }
+        Desk { items: vec![Rc::new(Item::note(Ids::new(0).next(), [0.0; 2]))], ..Desk::default() }
     }
 
     struct Window {

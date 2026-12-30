@@ -6,6 +6,8 @@ Kracked Bengkel is licensed under GPL-3.0-or-later. It also contains the work of
 
 The app in `classic/` and the database engine in `crates/records/` started as [Bengkel](https://github.com/enonforetsam/bengkel). Every commit up to and including `073fef8` is Danial Alias's work under the MIT License. His notice is in [LICENSES/MIT-Bengkel.txt](LICENSES/MIT-Bengkel.txt), word for word.
 
+The pages in the new app's starter packs ([packs.rs](crates/model/src/packs.rs)) are adapted from the templates in those commits, under the same notice.
+
 ## In the app
 
 | Part | Where | Licence | Notice |

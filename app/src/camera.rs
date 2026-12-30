@@ -1,5 +1,6 @@
 //! Where the board is and how large it is drawn. Both are live values, so moving and zooming
-//! never rebuild the cards. [`Glide`] takes a moment to get somewhere else.
+//! never rebuild the cards. Getting somewhere else takes a moment: a [`Glide`] knows where it ends, and
+//! a [`Chase`] runs after the wheel.
 
 use std::cell::Cell;
 
@@ -7,8 +8,8 @@ use rune::{Live, LiveText};
 
 pub const MIN_ZOOM: f32 = 0.1;
 pub const MAX_ZOOM: f32 = 3.0;
-/// Board points between two dots of the background at 100 %.
-const DOT_GAP: f32 = 40.0;
+/// From here on small words are words; farther away soft lines stand for them.
+pub const READABLE: f32 = 0.6;
 
 pub type Rect = [f32; 4];
 
@@ -21,22 +22,18 @@ pub struct Place {
 /// On the way from one place to another. Moves that need no hand on the board take a moment, so
 /// that it stays clear what went where.
 #[derive(Clone, Copy, Debug)]
-pub struct Glide {
+struct Glide {
     from: Place,
     to: Place,
     begun: f64,
 }
 
 /// Seconds.
-const GLIDE: f64 = 0.3;
+pub const GLIDE: f64 = 0.3;
 
 impl Glide {
-    pub fn new(camera: &Camera, to: Place, now: f64) -> Glide {
-        Glide { from: camera.place(), to, begun: now }
-    }
-
     /// Moves the camera to where it should be `now`; false once it has arrived.
-    pub fn step(&self, camera: &Camera, now: f64) -> bool {
+    fn step(&self, camera: &Camera, now: f64) -> bool {
         let t = ((now - self.begun) / GLIDE).clamp(0.0, 1.0) as f32;
         if t >= 1.0 {
             camera.set(self.to.zoom, self.to.pan);
@@ -56,16 +53,59 @@ impl Glide {
     }
 }
 
+/// After the wheel: every turn moves the goal, so that many small jumps become one smooth move.
+#[derive(Clone, Copy, Debug)]
+struct Chase {
+    zoom: f32,
+    /// The point on screen that stays where it is.
+    at: [f32; 2],
+    /// How far there still is to move, besides zooming.
+    left: [f32; 2],
+    seen: f64,
+}
+
+/// Seconds until about two thirds of the way are behind it.
+const CATCH_UP: f64 = 0.065;
+
+impl Chase {
+    fn step(&mut self, camera: &Camera, now: f64) -> bool {
+        // A frame that came late is no reason to jump.
+        let since = (now - self.seen).clamp(0.0, 0.05);
+        self.seen = now;
+        let rest = (self.zoom / camera.zoom.get()).ln();
+        if rest.abs() < 0.002 && self.left[0].hypot(self.left[1]) < 0.3 {
+            camera.zoom_at(rest.exp(), self.at);
+            camera.pan_by(self.left[0], self.left[1]);
+            return false;
+        }
+        let part = 1.0 - (-since / CATCH_UP).exp() as f32;
+        let [dx, dy] = self.left.map(|d| d * part);
+        camera.zoom_at((rest * part).exp(), self.at);
+        camera.pan_by(dx, dy);
+        self.left = [self.left[0] - dx, self.left[1] - dy];
+        true
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Way {
+    Glide(Glide),
+    Chase(Chase),
+}
+
 pub struct Camera {
     pub pan: Live<[f32; 2]>,
     pub zoom: Live<f32>,
     pub percent: LiveText,
-    pub dots_pan: Live<[f32; 2]>,
-    pub dots_zoom: Live<f32>,
+    /// Where the lamp hangs, on screen. It follows the hand.
+    pub lamp: Live<[f32; 2]>,
     view: Cell<[f32; 2]>,
+    /// The size everything was last laid out for.
+    laid: Cell<[f32; 2]>,
     /// What the bars cover: top, right, bottom, left.
     edges: Cell<[f32; 4]>,
     held: Cell<[f32; 2]>,
+    way: Cell<Option<Way>>,
 }
 
 impl Default for Camera {
@@ -74,11 +114,12 @@ impl Default for Camera {
             pan: Live::new([0.0; 2]),
             zoom: Live::new(1.0),
             percent: LiveText::new("100%"),
-            dots_pan: Live::new([0.0; 2]),
-            dots_zoom: Live::new(1.0),
+            lamp: Live::new([0.0; 2]),
             view: Cell::new([0.0; 2]),
+            laid: Cell::new([0.0; 2]),
             edges: Cell::new([0.0; 4]),
             held: Cell::new([0.0; 2]),
+            way: Cell::new(None),
         }
     }
 }
@@ -88,9 +129,18 @@ impl Camera {
         self.view.get()
     }
 
-    /// Records the board's size on screen; true the first time, when nothing is placed yet.
-    pub fn resize(&self, size: [f32; 2]) -> bool {
-        self.view.replace(size) == [0.0; 2]
+    /// The window as it is now, before anything is laid out in it: what is open for writing has the
+    /// right height at once, and the line with the cursor stays in sight when a keyboard comes.
+    pub fn window(&self, size: [f32; 2]) {
+        if self.laid.get() != [0.0; 2] {
+            self.view.set(size);
+        }
+    }
+
+    /// Records the board's size on screen, and gives the one before: 0 the first time, when nothing is placed yet.
+    pub fn resize(&self, size: [f32; 2]) -> [f32; 2] {
+        self.view.set(size);
+        self.laid.replace(size)
     }
 
     pub fn cover(&self, edges: [f32; 4]) {
@@ -105,6 +155,29 @@ impl Camera {
     pub fn middle(&self) -> [f32; 2] {
         let ([x, y, w, h], Place { zoom, pan }) = (self.free([0.0; 4]), self.place());
         [(x + w / 2.0 - pan[0]) / zoom, (y + h / 2.0 - pan[1]) / zoom]
+    }
+
+    /// The point of the board that lies at `at` on screen.
+    pub fn on_board(&self, at: [f32; 2]) -> [f32; 2] {
+        let Place { zoom, pan } = self.place();
+        [(at[0] - pan[0]) / zoom, (at[1] - pan[1]) / zoom]
+    }
+
+    /// The part of the board on screen, also under the bars.
+    pub fn on_screen(&self) -> Rect {
+        let ([w, h], zoom, [px, py]) = (self.view.get(), self.zoom.get(), self.pan.get());
+        [-px / zoom, -py / zoom, w / zoom, h / zoom]
+    }
+
+    /// The part of the board on screen, between the bars.
+    pub fn seen(&self) -> Rect {
+        let ([x, y, w, h], Place { zoom, pan }) = (self.free([0.0; 4]), self.place());
+        [(x - pan[0]) / zoom, (y - pan[1]) / zoom, w / zoom, h / zoom]
+    }
+
+    /// How tall the part is that no bar covers.
+    pub fn room(&self) -> f32 {
+        self.free([0.0; 4])[3]
     }
 
     /// The part of the screen no bar covers, less `more` on each side.
@@ -122,12 +195,6 @@ impl Camera {
         self.zoom.set(zoom);
         self.pan.set(pan);
         self.percent.set(format!("{:.0}%", zoom * 100.0));
-        // The dots repeat, so one screenful of them stands for an endless board: draw it at
-        // between one and two times its size and shift it by less than one gap.
-        let step = zoom / 2f32.powf(zoom.log2().floor());
-        let gap = DOT_GAP * step;
-        self.dots_zoom.set(step);
-        self.dots_pan.set([pan[0].rem_euclid(gap) - gap, pan[1].rem_euclid(gap) - gap]);
     }
 
     pub fn pan_by(&self, dx: f32, dy: f32) {
@@ -161,6 +228,17 @@ impl Camera {
         Place { zoom, pan }
     }
 
+    /// The zoom at which all of `rect` fits between the bars: the one there is wherever that will do.
+    /// `None` when it would have to be too far away to be read.
+    pub fn zoom_for(&self, [_, _, w, h]: Rect) -> Option<f32> {
+        let ([_, _, fw, fh], zoom) = (self.free([0.0; 4]), self.zoom.get());
+        if w * zoom <= fw && h * zoom <= fh {
+            return Some(zoom);
+        }
+        let [_, _, fw, fh] = self.free([12.0; 4]);
+        Some((fw / w).min(fh / h)).filter(|zoom| *zoom >= READABLE)
+    }
+
     /// Moved only as far as it takes to show `rect`, at `zoom`, with `below` points at the
     /// bottom left free for a keyboard.
     pub fn revealed(&self, [x, y, w, h]: Rect, zoom: f32, below: f32) -> Place {
@@ -182,6 +260,60 @@ impl Camera {
         Place { zoom, pan: [shift(x, w, pan[0], fx, fw), shift(y, h, pan[1], fy, fh)] }
     }
 
+    // ---- Taking a moment ---------------------------------------------------------------------
+
+    /// Goes to `to` from here on: [`Camera::travel`] takes it there.
+    pub fn go(&self, to: Place, now: f64) {
+        self.way.set(Some(Way::Glide(Glide { from: self.place(), to, begun: now })));
+    }
+
+    /// The wheel turned: `factor` closer to what is under `at`, and `by` to the side.
+    pub fn turn(&self, factor: f32, by: [f32; 2], at: [f32; 2], now: f64) {
+        if !(factor.is_finite() && factor > 0.0 && by[0].is_finite() && by[1].is_finite()) {
+            return;
+        }
+        let mut chase = match self.way.get() {
+            Some(Way::Chase(chase)) => chase,
+            _ => Chase { zoom: self.zoom.get(), at, left: [0.0; 2], seen: now },
+        };
+        chase.zoom = (chase.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+        chase.at = at;
+        chase.left = [chase.left[0] + by[0], chase.left[1] + by[1]];
+        self.way.set(Some(Way::Chase(chase)));
+    }
+
+    pub fn is_on_its_way(&self) -> bool {
+        self.way.get().is_some()
+    }
+
+    /// One frame further; false once it is there.
+    pub fn travel(&self, now: f64) -> bool {
+        let (on, way) = match self.way.get() {
+            Some(Way::Glide(glide)) => (glide.step(self, now), Way::Glide(glide)),
+            Some(Way::Chase(mut chase)) => (chase.step(self, now), Way::Chase(chase)),
+            None => return false,
+        };
+        self.way.set(on.then_some(way));
+        on
+    }
+
+    /// There at once, for those who want nothing to move.
+    pub fn arrive(&self) {
+        match self.way.take() {
+            Some(Way::Glide(Glide { to, .. })) => self.set(to.zoom, to.pan),
+            Some(Way::Chase(chase)) => {
+                self.zoom_at(chase.zoom / self.zoom.get(), chase.at);
+                self.pan_by(chase.left[0], chase.left[1]);
+            }
+            None => {}
+        }
+    }
+
+    /// Stays where it is now.
+    pub fn stop(&self) {
+        self.way.set(None);
+    }
+
     pub fn hold(&self) {
         self.held.set(self.pan.get());
     }
@@ -191,10 +323,6 @@ impl Camera {
         let [x, y] = self.held.get();
         self.set(self.zoom.get(), [x + dx, y + dy]);
     }
-
-    pub fn dot_gap() -> f32 {
-        DOT_GAP
-    }
 }
 
 #[cfg(test)]
@@ -203,8 +331,8 @@ mod tests {
 
     fn camera() -> Camera {
         let c = Camera::default();
-        assert!(c.resize([1000.0, 600.0]));
-        assert!(!c.resize([1000.0, 600.0]));
+        assert_eq!(c.resize([1000.0, 600.0]), [0.0; 2]);
+        assert_eq!(c.resize([1000.0, 600.0]), [1000.0, 600.0]);
         c
     }
 
@@ -260,15 +388,30 @@ mod tests {
     }
 
     #[test]
+    fn what_doesnt_fit_is_seen_from_farther_away_but_not_too_far() {
+        let c = camera();
+        c.cover([76.0, 0.0, 148.0, 0.0]); // 376 are left between the bars
+        assert_eq!(c.zoom_for([0.0, 0.0, 340.0, 376.0]), Some(1.0));
+        let r = [0.0, 0.0, 340.0, 500.0];
+        go(&c, c.revealed(r, c.zoom_for(r).unwrap(), 0.0));
+        let (a, b) = (on_screen(&c, [r[0], r[1]]), on_screen(&c, [r[2], r[3]]));
+        assert!(a[1] >= 87.9 && b[1] <= 440.1 && c.zoom.get() < 0.71, "{a:?} {b:?}");
+        assert_eq!(c.zoom_for([0.0, 0.0, 340.0, 700.0]), None);
+        // From far away already, it isn't brought closer.
+        c.set(0.3, [0.0; 2]);
+        assert_eq!(c.zoom_for([0.0, 0.0, 340.0, 700.0]), Some(0.3));
+    }
+
+    #[test]
     fn a_glide_ends_where_it_should_and_keeps_the_zoomed_point_still() {
         let c = camera();
         c.set(0.5, [40.0, 10.0]);
         let at = [300.0, 200.0];
         let world = [(at[0] - 40.0) / 0.5, (at[1] - 10.0) / 0.5];
         let to = c.zoomed(3.0, at);
-        let glide = Glide::new(&c, to, 10.0);
+        c.go(to, 10.0);
         let mut now = 10.0;
-        while glide.step(&c, now) {
+        while c.travel(now) {
             let p = on_screen(&c, world);
             assert!((p[0] - at[0]).abs() < 0.1 && (p[1] - at[1]).abs() < 0.1, "{p:?}");
             now += 1.0 / 60.0;
@@ -278,14 +421,34 @@ mod tests {
     }
 
     #[test]
-    fn dots_stay_within_one_gap() {
+    fn the_wheel_is_followed_smoothly_and_the_point_under_it_stays() {
         let c = camera();
-        for (zoom, pan) in [(0.1, [-9999.0, 12.0]), (1.0, [3.0, 3.0]), (2.7, [555.5, -1.0])] {
-            c.set(zoom, pan);
-            let (k, [x, y]) = (c.dots_zoom.get(), c.dots_pan.get());
-            assert!((1.0..2.0).contains(&k), "{k}");
-            assert!(x <= 0.0 && x >= -DOT_GAP * k && y <= 0.0 && y >= -DOT_GAP * k);
+        c.set(0.8, [130.0, -40.0]);
+        let at = [420.0, 333.0];
+        let world = [(at[0] - 130.0) / 0.8, (at[1] + 40.0) / 0.8];
+        let (mut now, mut before) = (5.0, 0.8);
+        // Three turns, one after the other, while it is still moving.
+        for i in 0..90 {
+            if i < 30 && i % 10 == 0 {
+                c.turn(1.2, [0.0; 2], at, now);
+            }
+            now += 1.0 / 60.0;
+            c.travel(now);
+            let (zoom, p) = (c.zoom.get(), on_screen(&c, world));
+            assert!(zoom >= before && zoom / before < 1.1, "{before} to {zoom}");
+            assert!((p[0] - at[0]).abs() < 0.1 && (p[1] - at[1]).abs() < 0.1, "{p:?}");
+            before = zoom;
         }
+        assert!(!c.is_on_its_way() && (c.zoom.get() - 0.8 * 1.2f32.powi(3)).abs() < 0.001);
+        // Sideways it covers the whole way, and with calm motion at once.
+        let [x, y] = c.pan.get();
+        c.turn(1.0, [300.0, 0.0], at, now);
+        c.arrive();
+        assert!((c.pan.get()[0] - x - 300.0).abs() < 0.1 && c.pan.get()[1] == y && !c.is_on_its_way());
+        // It ends at the limits.
+        c.turn(1000.0, [0.0; 2], at, now);
+        c.arrive();
+        assert_eq!(c.zoom.get(), MAX_ZOOM);
     }
 
     #[test]
@@ -293,6 +456,9 @@ mod tests {
         let c = camera();
         c.set(f32::NAN, [1.0, 1.0]);
         c.zoom_at(1.0, [f32::INFINITY, 0.0]);
+        c.turn(f32::NAN, [0.0; 2], [1.0; 2], 0.0);
+        c.turn(0.0, [0.0; 2], [1.0; 2], 0.0);
+        assert!(!c.is_on_its_way());
         assert!(c.pan.get()[0].is_finite() && c.zoom.get() == 1.0);
     }
 }

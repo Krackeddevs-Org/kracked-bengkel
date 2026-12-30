@@ -4,7 +4,16 @@ use bengkel_model::{Desk, Id, Item, SHELF, Task, Trouble, read, write};
 use rune::web::{WebStorageError, storage};
 use rune::{Env, Key, KeyEvent, Mods, Runtime, TouchPhase, Tx};
 
+use crate::device::pretend::{ADDRESS, FILES, NOW};
 use crate::state::{Part, State, in_turn, item_key};
+
+mod drawing;
+mod hands;
+mod looks;
+mod pages;
+mod pictures;
+mod tables;
+mod widgets;
 
 const LAPTOP: (f32, f32) = (1280.0, 800.0);
 const PHONE: (f32, f32) = (360.0, 740.0);
@@ -30,6 +39,7 @@ impl Screen {
 
     fn wait(&mut self, seconds: f64) {
         for _ in 0..(seconds / FRAME).ceil() as usize {
+            NOW.set(NOW.get() + 1000.0 * FRAME);
             self.0.frame(FRAME);
             self.1 += FRAME;
         }
@@ -102,6 +112,10 @@ impl Screen {
 
     fn titled(&self, title: &str) -> &Item {
         self.items().iter().find(|i| i.title() == title).unwrap_or_else(|| panic!("no “{title}”"))
+    }
+
+    fn titled_with(&self, words: &str) -> Option<&Item> {
+        self.items().iter().find(|i| i.title().contains(words)).map(|i| &**i)
     }
 
     fn id(&self, title: &str) -> Id {
@@ -188,7 +202,7 @@ fn a_page_that_closes_mid_word_still_saves() {
 #[test]
 fn new_things_and_copies_cover_nothing() {
     let mut s = Screen::first(PHONE);
-    for key in ["c", "n", "t"] {
+    for key in ["c", "n", "k"] {
         s.key(Key::Text(key.into()));
         s.write(key);
         s.key(Key::Escape);
@@ -373,7 +387,7 @@ fn another_window_changes_what_is_shown_here() {
     }
     storage::set(SHELF, &write(&theirs)).unwrap();
     s.act(|s, tx| s.heard(tx));
-    assert_eq!(s.state().writing.as_ref().unwrap().text.text, "From the other window");
+    assert_eq!(s.state().writing.as_ref().unwrap().edit(Part::Text).unwrap().text, "From the other window");
     // Writing goes on where it was.
     assert_eq!(s.focus(), "write-title");
     s.write("!");
@@ -434,7 +448,7 @@ fn a_file_replaces_the_board_and_undo_brings_it_back() {
     assert_eq!(s.items().len(), 4);
     for (text, about) in [
         ("hello", "isn’t"),
-        ("{\"format\":\"bengkel.workspace/4\"}", "older"),
+        ("{\"format\":\"bengkel.workspace/4\"}", "damaged"),
         ("{\"format\":\"kracked-bengkel.board/9\"}", "newer"),
     ] {
         s.act(|s, tx| s.open_file(text, tx));
@@ -453,6 +467,131 @@ fn writing_on_a_phone_stays_above_its_keyboard() {
         assert!((12.0..348.0).contains(&x) && (76.0..180.0).contains(&y), "{title}: {x} {y}");
         s.act(|s, tx| { s.put_down(tx); });
     }
+}
+
+/// The keyboard of a phone comes or goes: the window gets another height.
+fn keyboard(s: &mut Screen, height: f32) {
+    s.0.set_viewport((PHONE.0, height), 1.0);
+    s.wait(0.8);
+}
+
+fn seen(s: &Screen, key: &str) -> [f32; 4] {
+    let all = s.0.elements();
+    all.iter().find(|e| !e.exiting && e.key.as_deref() == Some(key)).unwrap_or_else(|| panic!("{key} is not there")).rect
+}
+
+#[test]
+fn done_stays_above_the_keyboard_of_a_phone() {
+    // What small and large phones leave above their keyboards, also inside another page, and in full screen.
+    for height in [220.0, 300.0, 371.0, 471.0, 530.0] {
+        let mut s = Screen::first(PHONE);
+        for title in ["Plan the week", "Try these", "Welcome to your board"] {
+            let id = s.id(title);
+            s.act(|s, tx| s.write(id, None, tx));
+            assert!(s.shows("toolbar") && s.shows("brand"), "room for everything without a keyboard");
+            keyboard(&mut s, height);
+            assert!(!s.shows("toolbar") && !s.shows("brand"), "nothing lies over it at {height}");
+            // A list needs a little more: its title, a task, the field for a new one and the last row.
+            let height = if title == "Try these" { height.max(268.0) } else { height };
+            for key in ["write-title", "done", "undo"] {
+                let [x, y, w, h] = seen(&s, key);
+                let fits = x >= 0.0 && x + w <= PHONE.0 && y >= 0.0 && y + h <= height;
+                assert!(fits, "{title} at {height}: {key} from {y} to {}", y + h);
+            }
+            s.click("done");
+            assert!(s.state().writing.is_none() && s.shows("toolbar") && s.shows("brand"));
+            let [_, y, _, _] = seen(&s, &item_key(id));
+            assert!(y >= 76.0, "{title} at {height}: the bar above lies on it, at {y}");
+            keyboard(&mut s, PHONE.1);
+        }
+    }
+}
+
+#[test]
+fn labels_are_there_where_they_fit_and_come_back_with_the_room() {
+    let mut s = Screen::first(PHONE);
+    let id = s.id("Plan the week");
+    s.act(|s, tx| s.write(id, None, tx));
+    for (height, there) in [(371.0, true), (306.0, true), (294.0, false), (740.0, true)] {
+        keyboard(&mut s, height);
+        assert_eq!(s.shows("label-Doing"), there, "at {height}");
+        if there {
+            let [_, y, _, h] = seen(&s, "label-Doing");
+            assert!(y + h <= height, "at {height}: {y} {h}");
+        }
+    }
+    keyboard(&mut s, 371.0);
+    s.click("label-Doing");
+    assert!(matches!(&s.titled("Plan the week").what, bengkel_model::What::Card { label, .. } if label == "Doing"));
+}
+
+#[test]
+fn writing_goes_on_while_the_keyboard_comes_and_undo_is_in_reach() {
+    let mut s = Screen::first(PHONE);
+    let id = s.id("Plan the week");
+    s.act(|s, tx| s.write(id, Some(Part::Title), tx));
+    keyboard(&mut s, 371.0);
+    assert_eq!(s.focus(), "write-title");
+    s.write(" zebra");
+    assert!(s.titled_with("zebra").is_some());
+    s.click("undo");
+    assert!(s.titled_with("zebra").is_none() && s.state().writing.is_some());
+}
+
+#[test]
+fn a_long_note_scrolls_inside_its_frame() {
+    let mut s = Screen::first(PHONE);
+    let id = s.id("Welcome to your board");
+    let long = (1..=40).map(|n| format!("Line {n}")).collect::<Vec<_>>().join("\n");
+    s.act(|s, _| { s.board.update(id, None, |i| i.set_text(&long)); });
+    s.act(|s, tx| s.write(id, Some(Part::Text), tx));
+    let end_in_sight = |s: &Screen| {
+        let ([_, y, _, h], [_, text, _, tall]) = (seen(s, "write-words"), seen(s, "write-text"));
+        assert!((y + h - (text + tall)).abs() < 16.0, "the frame ends at {}, the text at {}", y + h, text + tall);
+    };
+    end_in_sight(&s);
+    keyboard(&mut s, 371.0);
+    assert_eq!(s.focus(), "write-text");
+    // In a browser Rune shows the end at once; without one it does with the next letter.
+    s.write(" and more");
+    end_in_sight(&s);
+    let ([_, y, _, h], [_, foot, _, _]) = (seen(&s, "write-words"), seen(&s, "done"));
+    assert!(y >= 0.0 && y + h <= foot && h >= 100.0, "the frame goes from {y} to {}, Done starts at {foot}", y + h);
+    let [_, text, _, tall] = seen(&s, "write-text");
+    assert!(tall > 900.0 && text < y, "the text is {tall} tall and starts at {text}: it moved up to show its end");
+}
+
+#[test]
+fn a_press_anywhere_in_an_empty_text_writes_there() {
+    let mut s = Screen::first(PHONE);
+    let id = s.id("Plan the week");
+    s.act(|s, _| { s.board.update(id, None, |i| i.set_text("")); });
+    s.act(|s, tx| s.write(id, Some(Part::Title), tx));
+    let ([x, y, w, h], [_, _, _, field]) = (seen(&s, "write-words"), seen(&s, "write-text"));
+    assert!((h - field).abs() < 3.0, "{h} and {field}");
+    s.finger((x + w / 2.0, y + h - 8.0), (0.0, 0.0));
+    assert_eq!(s.focus(), "write-text");
+}
+
+#[test]
+fn a_tall_note_opens_no_taller_than_the_phone() {
+    let mut s = Screen::first(PHONE);
+    let id = s.id("Welcome to your board");
+    s.act(|s, _| { s.board.update(id, None, |i| i.size = [300.0, 1200.0]); });
+    s.act(|s, tx| s.write(id, None, tx));
+    let ([_, y, _, h], [_, bar, _, _]) = (seen(&s, "done"), seen(&s, "toolbar"));
+    assert!(y + h <= bar, "Done ends at {}, the bar starts at {bar}", y + h);
+    s.click("done");
+    assert_eq!(s.titled("Welcome to your board").size, [300.0, 1200.0], "its own size stays");
+}
+
+#[test]
+fn a_laptop_keeps_its_bars_while_someone_writes() {
+    let mut s = Screen::first(LAPTOP);
+    let id = s.id("Plan the week");
+    s.act(|s, tx| s.write(id, None, tx));
+    assert!(s.shows("toolbar") && s.shows("brand") && s.shows("label-Doing"));
+    assert_eq!(seen(&s, "undo")[1], seen(&s, "show-all")[1], "undo is in the bar, once");
 }
 
 #[test]

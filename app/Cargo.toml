@@ -19,7 +19,7 @@ required-features = ["picture"]
 
 [features]
 # Draws a screen to a picture without a browser: see README.md.
-picture = ["rune/dx12-backend", "rune/metal-backend", "rune/tooling"]
+picture = ["rune/dx12-backend", "rune/metal-backend", "rune/tooling", "rune/wgsl-compiler"]
 
 [dependencies]
 bengkel-kit = { path = "../crates/kit-kd" }
@@ -29,11 +29,14 @@ rune-kit = { path = "../../rune/crates/rune-kit", default-features = false, feat
 # which would shut out Safari before 27 and Chrome before 137.
 rune = { path = "../../rune/crates/rune", default-features = false, features = [
     "a11y-tree",
+    "app-drag",
     "cpu-boot",
     "embedded-sans",
+    "layer-effects",
     "partial-damage",
     "retained-paint",
     "text-edit",
+    "virtual-list",
     "web-browser",
     "woff2",
 ] }
