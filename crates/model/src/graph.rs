@@ -31,6 +31,12 @@ pub struct Graph {
 /// How far apart two linked pages end up.
 const APART: f32 = 150.0;
 
+/// `hypot`, `sin` and `cos` round differently from one system to the next, and over hundreds of steps that puts pages in
+/// other places. Adding, multiplying and square roots don't, so arranging uses nothing else.
+fn long(x: f32, y: f32) -> f32 {
+    (x * x + y * y).sqrt()
+}
+
 impl Desk {
     pub fn graph(&self) -> Graph {
         let mut nodes = Vec::new();
@@ -83,11 +89,16 @@ impl Graph {
         const TALL: f32 = 1.35;
         const NEAR: f32 = 260.0;
         let n = self.nodes.len();
-        // Starts as a spiral of evenly spread seeds, pages inside one another next to each other.
+        // Starts as a spiral of evenly spread seeds, pages inside one another next to each other. Each is a golden angle
+        // further round than the last.
+        const TURN: [f64; 2] = [-0.737_368_878_078_320, 0.675_490_294_261_524];
+        let mut way = [1.0f64, 0.0];
         let mut at: Vec<[f32; 2]> = (0..n)
             .map(|i| {
-                let (far, turn) = (APART * 0.62 * (i as f32).sqrt(), i as f32 * 2.399_963);
-                [far * turn.cos(), far * turn.sin()]
+                let far = f64::from(APART) * 0.62 * (i as f64).sqrt();
+                let seed = way.map(|w| (far * w) as f32);
+                way = [way[0] * TURN[0] - way[1] * TURN[1], way[0] * TURN[1] + way[1] * TURN[0]];
+                seed
             })
             .collect();
         let steps = if n < 2 { 0 } else { (90_000 / n).clamp(40, 300) };
@@ -103,7 +114,7 @@ impl Graph {
                 for (x, y) in (-1..=1).flat_map(|x| (-1..=1).map(move |y| (cx + x, cy + y))) {
                     for &j in grid.get(&(x, y)).into_iter().flatten().filter(|j| **j != i) {
                         let (dx, dy) = (at[i][0] - at[j][0], (at[i][1] - at[j][1]) * TALL);
-                        let far = dx.hypot(dy).max(1.0);
+                        let far = long(dx, dy).max(1.0);
                         let force = (1.0 - far / NEAR).max(0.0) * 46.0;
                         push[i][0] += dx / far * force;
                         push[i][1] += dy / far * force / TALL;
@@ -114,7 +125,7 @@ impl Graph {
             }
             for &(a, b) in &self.lines {
                 let (dx, dy) = (at[b][0] - at[a][0], at[b][1] - at[a][1]);
-                let far = dx.hypot(dy).max(1.0);
+                let far = long(dx, dy).max(1.0);
                 let force = (far - APART) * 0.12;
                 // Something with many lines doesn't jump at each of them.
                 for (i, way) in [(a, 1.0), (b, -1.0)] {
@@ -125,7 +136,7 @@ impl Graph {
             }
             let most = 40.0 * (1.0 - step as f32 / steps as f32) + 1.0;
             for (p, by) in at.iter_mut().zip(&push) {
-                let slower = (most / by[0].hypot(by[1]).max(0.01)).min(1.0);
+                let slower = (most / long(by[0], by[1]).max(0.01)).min(1.0);
                 *p = [p[0] + by[0] * slower, p[1] + by[1] * slower];
             }
         }
@@ -180,6 +191,15 @@ mod tests {
         assert_eq!(had, lines);
         assert_eq!(g.nodes[spot(2)].lines, 2);
         assert_eq!(Desk::default().graph(), Graph::default());
+    }
+
+    #[test]
+    fn a_graph_looks_the_same_on_every_system() {
+        // Written down on Windows. The smallest difference in rounding would move most of the 400.
+        let g = desk(400, |i| format!("[[Page {}]]", i / 3), |i| (i % 5 == 0).then_some(1)).graph();
+        let places = |some: [usize; 4]| some.map(|i| g.nodes[i].at);
+        assert_eq!(places([0, 1, 200, 399]), [[10.0, -30.0], [-118.0, 233.0], [-476.0, -127.0], [136.0, 444.0]]);
+        assert_eq!(g.nodes.iter().map(|n| n.at[0] * 3.0 + n.at[1]).sum::<f32>(), 16778.0);
     }
 
     #[test]
